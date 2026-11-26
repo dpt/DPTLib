@@ -141,6 +141,60 @@ static result_t test_scan_missing_dir(void)
   return result_TEST_PASSED;
 }
 
+/* each order puts the expected leaf first */
+static result_t test_sort(void)
+{
+  static const char *const files[] = { "a", "bb", "ccc" };
+
+  result_t               rc;
+  dirlist_t             *list;
+  char                   dir[64];
+  char                   subdir[96];
+  const dirlist_entry_t *e;
+
+  rc   = result_TEST_FAILED;
+  list = NULL;
+
+  if (!make_scratch_dir(dir, sizeof(dir)))
+    return result_TEST_FAILED;
+
+  snprintf(subdir, sizeof(subdir), "%s/zzz", dir);
+
+  /* touch writes each leaf as content: ccc (3 bytes) is the largest */
+  if (!touch(dir, files[0]) || !touch(dir, files[1]) || !touch(dir, files[2]))
+    goto cleanup;
+
+  if (mkdir(subdir, 0700) != 0)
+    goto cleanup;
+
+  if (dirlist_scan(NULL, dir, &list) != result_OK)
+    goto cleanup;
+
+  dirlist_sort(list, dirlist_SORT_TYPE);
+  e = dirlist_get(list, 0);
+  if (e == NULL || strcmp(e->leaf, "zzz") != 0)
+    goto cleanup;
+
+  dirlist_sort(list, dirlist_SORT_SIZE);
+  e = dirlist_get(list, 0);
+  if (e == NULL || strcmp(e->leaf, "ccc") != 0)
+    goto cleanup;
+
+  dirlist_sort(list, dirlist_SORT_NAME);
+  e = dirlist_get(list, 0);
+  if (e == NULL || strcmp(e->leaf, "a") != 0)
+    goto cleanup;
+
+  rc = result_TEST_PASSED;
+
+cleanup:
+  dirlist_destroy(list);
+  rmdir(subdir);
+  remove_scratch_dir(dir, files, NELEMS(files));
+
+  return rc;
+}
+
 #endif /* DIRLIST_TEST_HAS_FS */
 
 static result_t test_null_args(void)
@@ -169,7 +223,8 @@ result_t dirlist_test(const char *resources)
     test_null_args,
 #ifdef DIRLIST_TEST_HAS_FS
     test_scan_sorted_and_filtered,
-    test_scan_missing_dir
+    test_scan_missing_dir,
+    test_sort
 #endif
   };
 

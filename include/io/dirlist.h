@@ -34,6 +34,17 @@ dirlist_entry_t;
 /** Opaque handle onto a scanned, sorted directory listing. */
 typedef struct dirlist dirlist_t;
 
+/** Sort orders for dirlist_sort, as the RISC OS Filer's. Ties fall back to
+ *  the leafname. */
+typedef enum dirlist_sort
+{
+  dirlist_SORT_NAME, /**< leafname, case-insensitively */
+  dirlist_SORT_TYPE, /**< directories first, then by filetype */
+  dirlist_SORT_SIZE, /**< largest first */
+  dirlist_SORT_DATE  /**< newest first */
+}
+dirlist_sort_t;
+
 /**
  * Scan 'dir' and build a sorted listing of its entries. Entries whose
  * leafname starts with '.' are omitted. The listing is sorted by leafname,
@@ -51,6 +62,14 @@ typedef struct dirlist dirlist_t;
 result_t dirlist_scan(const alloc_t *alloc,
                       const char    *dir,
                       dirlist_t    **list);
+
+/**
+ * Re-sort 'list' into 'order'. Indices returned by dirlist_get change.
+ *
+ * \param[in] list  Listing, as returned by dirlist_scan, or NULL (a no-op).
+ * \param[in] order Sort order.
+ */
+void dirlist_sort(dirlist_t *list, dirlist_sort_t order);
 
 /** Free a listing returned by dirlist_scan. Passing NULL is a no-op. */
 void dirlist_destroy(dirlist_t *list);

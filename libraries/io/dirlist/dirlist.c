@@ -169,6 +169,58 @@ static int dirlist_cmp(const void *a, const void *b)
   return strcasecmp(ea->leaf, eb->leaf);
 }
 
+/* directories first, then by RISC OS filetype */
+static int dirlist_cmp_type(const void *a, const void *b)
+{
+  const dirlist_entry_t *ea = a;
+  const dirlist_entry_t *eb = b;
+
+  if (ea->is_dir != eb->is_dir)
+    return ea->is_dir ? -1 : 1;
+  if (ea->type.riscos != eb->type.riscos)
+    return ea->type.riscos < eb->type.riscos ? -1 : 1;
+
+  return dirlist_cmp(a, b);
+}
+
+/* largest first */
+static int dirlist_cmp_size(const void *a, const void *b)
+{
+  const dirlist_entry_t *ea = a;
+  const dirlist_entry_t *eb = b;
+
+  if (ea->size != eb->size)
+    return ea->size > eb->size ? -1 : 1;
+
+  return dirlist_cmp(a, b);
+}
+
+/* newest first */
+static int dirlist_cmp_date(const void *a, const void *b)
+{
+  const dirlist_entry_t *ea = a;
+  const dirlist_entry_t *eb = b;
+
+  if (ea->mtime != eb->mtime)
+    return ea->mtime > eb->mtime ? -1 : 1;
+
+  return dirlist_cmp(a, b);
+}
+
+void dirlist_sort(dirlist_t *list, dirlist_sort_t order)
+{
+  static int (*const cmp[])(const void *, const void *) =
+  {
+    dirlist_cmp, dirlist_cmp_type, dirlist_cmp_size, dirlist_cmp_date
+  };
+
+  if (list == NULL || list->count < 2 || (unsigned) order >= NELEMS(cmp))
+    return;
+
+  qsort(list->entries, (size_t) list->count, sizeof(*list->entries),
+        cmp[order]);
+}
+
 /* ----------------------------------------------------------------------- */
 
 result_t dirlist_scan(const alloc_t *alloc,
@@ -203,8 +255,7 @@ result_t dirlist_scan(const alloc_t *alloc,
 
   dirlist_stat(l, dir);
 
-  if (l->count > 1)
-    qsort(l->entries, (size_t) l->count, sizeof(*l->entries), dirlist_cmp);
+  dirlist_sort(l, dirlist_SORT_NAME);
 
   *list = l;
 
