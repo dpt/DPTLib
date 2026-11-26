@@ -221,8 +221,29 @@ result_t bitmap_load_jpeg(const alloc_t *alloc,
                           const char    *filename);
 
 /**
- * Load a PNG or JPEG image, chosen by the file's signature, as \ref
- * bitmap_load_png or \ref bitmap_load_jpeg.
+ * Load the first image of a GIF87a or GIF89a file into the given bitmap.
+ *
+ * The image becomes a \ref pixelfmt_p8 bitmap the size of its image
+ * descriptor, with its local colour table (else the global one, else a ramp
+ * of greys) as `bm->palette`. A transparent index from a graphic control
+ * extension gets alpha 0 in the palette. Interlaced images are put in row
+ * order. Image data that ends early leaves the remaining pixels at index 0.
+ * Later images (animation frames) are ignored.
+ *
+ * \param[in] alloc    Allocator for the pixels and palette, or NULL.
+ * \param[in] bm       Bitmap to load the image into.
+ * \param[in] filename Filename of the image to load.
+ * \return \ref result_OK on success, \ref result_FILE_NOT_FOUND, \ref
+ *         result_BAD_ARG for a file that is not a GIF or has no image, or
+ *         \ref result_OOM.
+ */
+result_t bitmap_load_gif(const alloc_t *alloc,
+                         bitmap_t      *bm,
+                         const char    *filename);
+
+/**
+ * Load a PNG, JPEG or GIF image, chosen by the file's signature, as \ref
+ * bitmap_load_png, \ref bitmap_load_jpeg or \ref bitmap_load_gif.
  *
  * \param[in] alloc    Allocator for the pixels and palette, or NULL.
  * \param[in] bm       Bitmap to load the image into.
@@ -238,12 +259,12 @@ result_t bitmap_load(const alloc_t *alloc,
  *
  * \param[in] riscos RISC OS filetype number, e.g. from \ref
  *                   filetype_from_ext.
- * \return Non-zero for PNG and JPEG.
+ * \return Non-zero for PNG, JPEG and GIF.
  */
 int bitmap_loads_filetype(unsigned int riscos);
 
 /**
- * Load a PNG or JPEG image as \ref bitmap_load, then expand a paletted
+ * Load a PNG, JPEG or GIF image as \ref bitmap_load, then expand a paletted
  * result to the deep format `fmt` as \ref bitmap_load_png_deep does.
  *
  * \param[in] alloc    Allocator for the pixels and palette, or NULL.

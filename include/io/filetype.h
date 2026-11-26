@@ -25,6 +25,7 @@ typedef struct filetype
 filetype_t;
 
 /** RISC OS filetype numbers of the types in the table. */
+#define filetype_RISCOS_GIF      0x695
 #define filetype_RISCOS_PNG      0xB60
 #define filetype_RISCOS_JPEG     0xC85
 #define filetype_RISCOS_TEXT     0xFFF

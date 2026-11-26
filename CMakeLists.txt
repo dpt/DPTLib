@@ -277,6 +277,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/bitmap/flood-fill.c
     libraries/framebuf/bitmap/has-transparency.c
     libraries/framebuf/bitmap/load.c
+    libraries/framebuf/bitmap/load-gif.c
     libraries/framebuf/bitmap/load-jpeg.c
     libraries/framebuf/bitmap/png-alloc.h
     libraries/framebuf/bitmap/resize.c

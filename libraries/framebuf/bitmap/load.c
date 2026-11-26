@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <png.h>
 
@@ -277,17 +278,38 @@ static int file_is_jpeg(const char *filename)
   return is;
 }
 
+/* GIF files start "GIF8" */
+static int file_is_gif(const char *filename)
+{
+  FILE *fp;
+  char  buf[4];
+  int   is;
+
+  fp = fopen(filename, "rb");
+  if (fp == NULL)
+    return 0;
+
+  is = fread(buf, 1, 4, fp) == 4 && memcmp(buf, "GIF8", 4) == 0;
+  fclose(fp);
+
+  return is;
+}
+
 result_t bitmap_load(const alloc_t *alloc,
                      bitmap_t      *bm,
                      const char    *filename)
 {
-  return file_is_jpeg(filename) ? bitmap_load_jpeg(alloc, bm, filename)
-                                : bitmap_load_png(alloc, bm, filename);
+  if (file_is_jpeg(filename))
+    return bitmap_load_jpeg(alloc, bm, filename);
+  if (file_is_gif(filename))
+    return bitmap_load_gif(alloc, bm, filename);
+  return bitmap_load_png(alloc, bm, filename);
 }
 
 int bitmap_loads_filetype(unsigned int riscos)
 {
-  return riscos == filetype_RISCOS_PNG || riscos == filetype_RISCOS_JPEG;
+  return riscos == filetype_RISCOS_PNG || riscos == filetype_RISCOS_JPEG ||
+         riscos == filetype_RISCOS_GIF;
 }
 
 /* expand a just-loaded paletted bitmap to fmt; leave a deep one alone */

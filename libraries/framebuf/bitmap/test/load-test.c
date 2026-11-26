@@ -6,6 +6,7 @@
 
 #include "base/result.h"
 #include "base/utils.h"
+#include "io/filetype.h"
 #include "io/path.h"
 
 #include "framebuf/bitmap.h"
@@ -668,6 +669,125 @@ static int test_jpeg(const char *resources)
   return ok;
 }
 
+/* pal.gif is 4x2 with a four-entry global palette and index 2 transparent;
+ * interlaced.gif is 1x10, row y holding index y; noise.gif is 128x128 of
+ * 16-colour LCG noise with a local palette, enough to fill the LZW table. */
+static int test_gif(const char *resources)
+{
+  static const unsigned char pal0[] = { 0, 1, 2, 3 };
+  static const unsigned char pal1[] = { 3, 2, 1, 0 };
+
+  bitmap_t             bm;
+  result_t             rc;
+  const unsigned char *p;
+  colour_t             want;
+  unsigned long        s;
+  int                  ok;
+  int                  x, y;
+
+  ok = 1;
+
+  rc = bitmap_load(NULL, &bm, pathf("%s/resources/test/bitmap/pal.gif",
+                              resources));
+  if (rc == result_OK)
+  {
+    if (bm.size.w != 4 || bm.size.h != 2 || bm.format != pixelfmt_p8)
+    {
+      printf("load: pal.gif: got %dx%d format %d\n", bm.size.w, bm.size.h,
+             (int) bm.format);
+      ok = 0;
+    }
+    else
+    {
+      ok &= row_is(&bm, "pal.gif", 0, pal0, 4);
+      ok &= row_is(&bm, "pal.gif", 1, pal1, 4);
+      want = colour_rgba(10, 20, 30, 0xFF);
+      if (memcmp(&bm.palette[3], &want, sizeof(want)) != 0)
+      {
+        printf("load: pal.gif: palette entry 3 is wrong\n");
+        ok = 0;
+      }
+      want = colour_rgba(0, 0, 255, 0x00);
+      if (memcmp(&bm.palette[2], &want, sizeof(want)) != 0)
+      {
+        printf("load: pal.gif: entry 2 is not transparent blue\n");
+        ok = 0;
+      }
+    }
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: pal.gif: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+  rc = bitmap_load_gif(NULL, &bm,
+                       pathf("%s/resources/test/bitmap/interlaced.gif",
+                             resources));
+  if (rc == result_OK)
+  {
+    for (y = 0; y < 10 && y < bm.size.h; y++)
+    {
+      p = (const unsigned char *) bm.base + (size_t) y * bm.rowbytes;
+      if (p[0] != y)
+      {
+        printf("load: interlaced.gif: row %d is %d\n", y, p[0]);
+        ok = 0;
+      }
+    }
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: interlaced.gif: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+  rc = bitmap_load_gif(NULL, &bm, pathf("%s/resources/test/bitmap/noise.gif",
+                                  resources));
+  if (rc == result_OK)
+  {
+    s = 1;
+    for (y = 0; y < 128 && ok; y++)
+    {
+      p = (const unsigned char *) bm.base + (size_t) y * bm.rowbytes;
+      for (x = 0; x < 128; x++)
+      {
+        s = (s * 1103515245ul + 12345ul) & 0xFFFFFFFFul;
+        if (p[x] != ((s >> 16) & 15))
+        {
+          printf("load: noise.gif: pixel %d,%d is %d\n", x, y, p[x]);
+          ok = 0;
+          break;
+        }
+      }
+    }
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: noise.gif: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+  rc = bitmap_load_gif(NULL, &bm, pathf("%s/resources/test/bitmap/notpng.png",
+                                  resources));
+  if (rc != result_BAD_ARG)
+  {
+    printf("load: notpng.png as GIF: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+  if (!bitmap_loads_filetype(filetype_RISCOS_GIF))
+  {
+    printf("load: GIF filetype not claimed\n");
+    ok = 0;
+  }
+
+  return ok;
+}
+
 #ifndef DPTLIB_IMAGES_READ_ONLY
 
 /* Saving each deep channel order writes R, G, B (and A) in PNG order, so each
@@ -773,6 +893,7 @@ result_t bitmap_load_test(const char *resources)
   ok &= test_colour_key(resources);
   ok &= test_errors(resources);
   ok &= test_jpeg(resources);
+  ok &= test_gif(resources);
 #ifndef DPTLIB_IMAGES_READ_ONLY
   ok &= test_save();
 #endif
