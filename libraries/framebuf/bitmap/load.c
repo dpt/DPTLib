@@ -54,7 +54,7 @@ result_t bitmap_load_png(const alloc_t *volatile alloc,
   result_t       rc;
   FILE          *fp;
   png_structp    png_ptr      = NULL;
-  png_infop      info_ptr;
+  png_infop      info_ptr     = NULL;
   png_uint_32    pngwidth, pngheight;
   int            pngbitdepth, pngcolourtype;
   unsigned char *pixels       = NULL;
@@ -254,7 +254,7 @@ oom:
 cleanup:
   alloc->free(pixels);
   if (png_ptr)
-    png_destroy_read_struct(&png_ptr, NULL, NULL);
+    png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
   if (fp)
     fclose(fp);
   return rc;
