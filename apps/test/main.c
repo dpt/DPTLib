@@ -88,6 +88,7 @@ static const test_t tests[] =
   { "stage",      stage_test      },
 
   { "dirlist",    dirlist_test    },
+  { "fileops",    fileops_test    },
   { "filetype",   filetype_test   },
   { "path",       path_test       },
   { "stream",     stream_test     },

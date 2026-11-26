@@ -127,6 +127,7 @@ set(PUBLIC_HEADERS
     include/geom/stack.h
     include/io/dirlist.h
     include/io/dirscan.h
+    include/io/fileops.h
     include/io/filetype.h
     include/io/namelist.h
     include/io/path.h
@@ -389,6 +390,7 @@ set(GEOM_SOURCES
 set(IO_SOURCES
     libraries/io/dirlist/dirlist.c
     libraries/io/dirscan/dirscan.c
+    libraries/io/fileops/fileops.c
     libraries/io/filetype/filetype.c
     libraries/io/namelist/namelist.c
     libraries/io/path/path.c
@@ -725,6 +727,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/geom/region/test/region-test.c
         libraries/geom/stack/test/stack-test.c
         libraries/io/dirlist/test/dirlist-test.c
+        libraries/io/fileops/test/fileops-test.c
         libraries/io/filetype/test/filetype-test.c
         libraries/io/path/test/path-test.c
         libraries/io/stream/test/stream-test.c

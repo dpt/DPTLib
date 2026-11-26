@@ -59,6 +59,7 @@ extern testfn_t box_test,
 
 /* io */
 extern testfn_t dirlist_test,
+                fileops_test,
                 filetype_test,
                 path_test,
                 stream_test;
