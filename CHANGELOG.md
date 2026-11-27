@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `resources/bmfonts/RISC-OS-System`: the RISC OS System font, an 8×8
   fixed-width face covering Latin-1 and the RISC OS extras (euro, quotes,
   dashes, ligatures). It comes from the RISC OS Kernel sources under the
-  Apache License 2.0.
+  Apache License 2.0. `RISC-OS-SystemTall` is the same face at 8×16, as the
+  RISC OS desktop draws it in square-pixel modes.
 
 ## [0.11.0] - 2026-11-26
 
