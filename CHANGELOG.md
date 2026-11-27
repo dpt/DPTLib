@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `resources/bmfonts/RISC-OS-System`: the RISC OS System font, an 8×8
+  fixed-width face covering Latin-1 and the RISC OS extras (euro, quotes,
+  dashes, ligatures). It comes from the RISC OS Kernel sources under the
+  Apache License 2.0.
+
 ## [0.11.0] - 2026-11-26
 
 ### Added
