@@ -81,6 +81,7 @@ set(PUBLIC_HEADERS
     include/datastruct/nodegraph.h
     include/datastruct/ntree.h
     include/datastruct/vector.h
+    include/framebuf/bitmap-anim.h
     include/framebuf/bitmap-set.h
     include/framebuf/bitmap.h
     include/framebuf/bmfont.h
@@ -270,6 +271,7 @@ set(DATASTRUCT_SOURCES
     libraries/datastruct/vector/width.c)
 
 set(FRAMEBUF_SOURCES
+    libraries/framebuf/bitmap/anim.c
     libraries/framebuf/bitmap/bitmap.c
     libraries/framebuf/bitmap/compress.c
     libraries/framebuf/bitmap/content-bounds.c

@@ -10,6 +10,7 @@
 #include "io/path.h"
 
 #include "framebuf/bitmap.h"
+#include "framebuf/bitmap-anim.h"
 #include "framebuf/colour.h"
 #include "framebuf/pixelfmt.h"
 
@@ -788,6 +789,96 @@ static int test_gif(const char *resources)
   return ok;
 }
 
+/* Does the canvas match want, a string of eight R(ed), G(reen) or .
+ * (transparent) pixels, row by row? */
+static int anim_is(const bitmap_anim_t *anim, int frame, const char *want)
+{
+  const unsigned int *p;
+  unsigned int        c;
+  int                 i;
+
+  p = anim->canvas.base;
+  for (i = 0; i < 8; i++)
+  {
+    c = want[i] == 'R' ? colour_rgb(255, 0, 0).primary :
+        want[i] == 'G' ? colour_rgb(0, 255, 0).primary : 0;
+    if (p[i] != c)
+    {
+      printf("load: anim.gif: frame %d pixel %d is &%08x\n", frame, i, p[i]);
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
+/* anim.gif is a 4x2 screen of three frames: all red (50ms); green and a
+ * transparent pixel at (1,0), put back after (100ms, from a delay of 0);
+ * then green at (2,1), cleared after. */
+static int test_gif_anim(const char *resources)
+{
+  result_t      rc;
+  bitmap_anim_t anim;
+  int           ok;
+
+  ok = 1;
+
+  rc = bitmap_anim_load_gif(NULL, &anim,
+                            pathf("%s/resources/test/bitmap/anim.gif",
+                                  resources));
+  if (rc != result_OK)
+  {
+    printf("load: anim.gif: rc=&%x\n", rc);
+    return 0;
+  }
+
+  if (anim.nframes != 3 || anim.canvas.size.w != 4 ||
+      anim.canvas.size.h != 2 || anim.frames[0].delay_ms != 50 ||
+      anim.frames[1].delay_ms != 100 ||
+      anim.frames[1].dispose != bitmap_anim_dispose_PREVIOUS ||
+      anim.frames[2].dispose != bitmap_anim_dispose_BACKGROUND)
+  {
+    printf("load: anim.gif: %d frames, %dx%d\n", anim.nframes,
+           anim.canvas.size.w, anim.canvas.size.h);
+    ok = 0;
+  }
+  else
+  {
+    ok &= anim_is(&anim, 0, "RRRRRRRR");
+    bitmap_anim_seek(&anim, 1);
+    ok &= anim_is(&anim, 1, "RGRRRRRR");
+    bitmap_anim_seek(&anim, 2);
+    ok &= anim_is(&anim, 2, "RRRRRRGG");
+    bitmap_anim_seek(&anim, 1); /* back: rebuilt from the first frame */
+    ok &= anim_is(&anim, 1, "RGRRRRRR");
+
+    /* play frames 1-2 once from t=1000: 1 for 100ms, then 2 for 100ms */
+    bitmap_anim_play(&anim, 1, 2, 0, 1000);
+    if (bitmap_anim_tick(&anim, 1099) || anim.current != 1 ||
+        !bitmap_anim_tick(&anim, 1100) || anim.current != 2 ||
+        bitmap_anim_tick(&anim, 1199) || !anim.playing ||
+        bitmap_anim_tick(&anim, 1200) || anim.playing || anim.current != 2)
+    {
+      printf("load: anim.gif: play once went wrong at frame %d\n",
+             anim.current);
+      ok = 0;
+    }
+
+    /* loop frames 0-1 from near the clock's wrap: 0 for 50ms, then 1 */
+    bitmap_anim_play(&anim, 0, 1, 1, 0xFFFFFFF0u);
+    if (!bitmap_anim_tick(&anim, 0x22u) || anim.current != 1 ||
+        !bitmap_anim_tick(&anim, 0x22u + 100) || anim.current != 0)
+    {
+      printf("load: anim.gif: loop went wrong at frame %d\n", anim.current);
+      ok = 0;
+    }
+  }
+
+  bitmap_anim_destroy(NULL, &anim);
+
+  return ok;
+}
+
 #ifndef DPTLIB_IMAGES_READ_ONLY
 
 /* Saving each deep channel order writes R, G, B (and A) in PNG order, so each
@@ -894,6 +985,7 @@ result_t bitmap_load_test(const char *resources)
   ok &= test_errors(resources);
   ok &= test_jpeg(resources);
   ok &= test_gif(resources);
+  ok &= test_gif_anim(resources);
 #ifndef DPTLIB_IMAGES_READ_ONLY
   ok &= test_save();
 #endif
