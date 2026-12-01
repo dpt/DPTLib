@@ -241,6 +241,27 @@ bmfont_width_t bmfont_get_advance(const bmfont_t *bmfont, int gid);
 void bmfont_set_advance(bmfont_t *bmfont, int gid, bmfont_width_t advance);
 
 /**
+ * Map exactly the given codepoints to a glyph. Each codepoint that mapped to
+ * \p gid before and is not in the list becomes unmapped. Each codepoint in
+ * the list that mapped to another glyph moves to \p gid. The cmap stops
+ * being implicit, so it no longer follows the advance widths.
+ *
+ * \param[in] bmfont      Bitmap font to modify.
+ * \param[in] gid         Glyph ID, 0 to bmfont_get_count() - 1.
+ * \param[in] codepoints  The codepoints, in any order. May be NULL if \p n
+ *                        is zero.
+ * \param[in] n           Number of elements in \p codepoints. Zero unmaps
+ *                        the glyph.
+ * \return \ref result_OK on success, \ref result_BAD_ARG if a codepoint is
+ *         above U+10FFFF (the font is then unchanged), or \ref result_OOM
+ *         (the cmap is then partly changed, but valid).
+ */
+result_t bmfont_set_codepoints(bmfont_t            *bmfont,
+                               int                  gid,
+                               const unsigned long *codepoints,
+                               int                  n);
+
+/**
  * Move the baseline. The cell bottom stays where it is, so the descent
  * changes too. Ink does not move.
  *
@@ -293,7 +314,7 @@ result_t bmfont_resize(bmfont_t *bmfont,
  * writer draws the advance-width strips left-justified, and the grid (left
  * sidebearing, baseline and cell bottom) in its standard places. So saving a
  * loaded font keeps its glyphs and metrics but can move cosmetic pixels. The
- * .map sidecar is not written.
+ * .map sidecar is not written: see bmfont_save_map().
  *
  * \param[in] bmfont  Bitmap font to save.
  * \param[in] png     Filename to write.
@@ -302,6 +323,22 @@ result_t bmfont_resize(bmfont_t *bmfont,
  *         result_OOM, or \ref result_BAD_ARG if the write fails.
  */
 result_t bmfont_save_png(const bmfont_t *bmfont, const char *png);
+
+/**
+ * Save a font's cmap as a .map sidecar that bmfont_create() can load. Each
+ * line is one run of consecutive codepoints on consecutive glyphs. An
+ * implicit cmap is written out like any other.
+ *
+ * \param[in] bmfont  Bitmap font to save.
+ * \param[in] map     Filename to write.
+ * \param[in] header  Text to write first, or NULL. Each of its lines must
+ *                    start with '#' and end with a newline.
+ * \return \ref result_OK on success, \ref result_FOPEN_FAILED, or \ref
+ *         result_BAD_ARG if the write fails.
+ */
+result_t bmfont_save_map(const bmfont_t *bmfont,
+                         const char     *map,
+                         const char     *header);
 
 /**
  * Measure the width of a string drawn with the specified font.

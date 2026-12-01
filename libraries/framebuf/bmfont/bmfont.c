@@ -968,6 +968,171 @@ int bmfont_get_codepoints(const bmfont_t *bmfont,
   return n;
 }
 
+/* ----- cmap editing ----- */
+
+/* ponytail: the editors below scan the cmap linearly; a cmap is a few dozen
+ * groups at most. Binary search if one grows to thousands */
+
+/** Insert \p group into the cmap at index \p at. */
+static result_t cmap_insert(bmfont_t                  *bmfont,
+                            int                        at,
+                            const bmfont_cmap_group_t *group)
+{
+  if (array_grow_alloc(bmfont->alloc,
+                       (void **) &bmfont->cmap,
+                       sizeof(*bmfont->cmap),
+                       bmfont->cmap_used,
+                       &bmfont->cmap_allocated,
+                       1,
+                       8))
+    return result_OOM;
+
+  memmove(&bmfont->cmap[at + 1],
+          &bmfont->cmap[at],
+          (size_t) (bmfont->cmap_used - at) * sizeof(*bmfont->cmap));
+  bmfont->cmap[at] = *group;
+  bmfont->cmap_used++;
+  return result_OK;
+}
+
+/** Unmap \p codepoint, splitting the group that holds it if need be. */
+static result_t cmap_unmap(bmfont_t *bmfont, unsigned long codepoint)
+{
+  int                  i;
+  bmfont_cmap_group_t *group;
+  bmfont_cmap_group_t  tail;
+
+  for (i = 0; i < bmfont->cmap_used; i++)
+    if (bmfont->cmap[i].last >= codepoint)
+      break;
+
+  if (i == bmfont->cmap_used || bmfont->cmap[i].first > codepoint)
+    return result_OK; /* not mapped */
+
+  group = &bmfont->cmap[i];
+  if (group->first == group->last)
+  {
+    array_delete_element(bmfont->cmap, sizeof(*bmfont->cmap),
+                         bmfont->cmap_used, i);
+    bmfont->cmap_used--;
+    return result_OK;
+  }
+
+  if (codepoint == group->first)
+  {
+    group->first++;
+    group->glyph++;
+    return result_OK;
+  }
+
+  if (codepoint == group->last)
+  {
+    group->last--;
+    return result_OK;
+  }
+
+  /* split: the tail goes in after the group, whose storage may move */
+  tail.first  = codepoint + 1;
+  tail.last   = group->last;
+  tail.glyph  = group->glyph + (int) (tail.first - group->first);
+  group->last = codepoint - 1;
+  return cmap_insert(bmfont, i + 1, &tail);
+}
+
+/** Map the unmapped \p codepoint to \p gid, joining the groups either side
+ *  when the run continues. */
+static result_t cmap_map(bmfont_t *bmfont, unsigned long codepoint, int gid)
+{
+  int                  i;
+  bmfont_cmap_group_t *prev;
+  bmfont_cmap_group_t *next;
+  int                  join_prev;
+  int                  join_next;
+  bmfont_cmap_group_t  group;
+
+  for (i = 0; i < bmfont->cmap_used; i++)
+    if (bmfont->cmap[i].first > codepoint)
+      break;
+
+  prev = (i > 0) ? &bmfont->cmap[i - 1] : NULL;
+  next = (i < bmfont->cmap_used) ? &bmfont->cmap[i] : NULL;
+
+  join_prev = prev && prev->last + 1 == codepoint &&
+              prev->glyph + (int) (codepoint - prev->first) == gid;
+  join_next = next && next->first == codepoint + 1 && next->glyph == gid + 1;
+
+  if (join_prev && join_next)
+  {
+    prev->last = next->last;
+    array_delete_element(bmfont->cmap, sizeof(*bmfont->cmap),
+                         bmfont->cmap_used, i);
+    bmfont->cmap_used--;
+    return result_OK;
+  }
+
+  if (join_prev)
+  {
+    prev->last = codepoint;
+    return result_OK;
+  }
+
+  if (join_next)
+  {
+    next->first = codepoint;
+    next->glyph = gid;
+    return result_OK;
+  }
+
+  group.first = codepoint;
+  group.last  = codepoint;
+  group.glyph = gid;
+  return cmap_insert(bmfont, i, &group);
+}
+
+result_t bmfont_set_codepoints(bmfont_t            *bmfont,
+                               int                  gid,
+                               const unsigned long *codepoints,
+                               int                  n)
+{
+  result_t      rc;
+  int           i;
+  unsigned long cp;
+
+  assert(bmfont);
+  assert(gid >= 0 && gid < bmfont->totalchars);
+  assert(codepoints || n == 0);
+
+  for (i = 0; i < n; i++)
+    if (codepoints[i] > CMAP_MAX_CODEPOINT)
+      return result_BAD_ARG;
+
+  /* an edited cmap no longer follows the advance widths */
+  bmfont->implicit_cmap = 0;
+
+  rc = result_OK;
+  while (bmfont_get_codepoints(bmfont, gid, &cp, 1) > 0)
+  {
+    rc = cmap_unmap(bmfont, cp);
+    if (rc)
+      goto cleanup;
+  }
+
+  for (i = 0; i < n; i++)
+  {
+    rc = cmap_unmap(bmfont, codepoints[i]);
+    if (rc)
+      goto cleanup;
+
+    rc = cmap_map(bmfont, codepoints[i], gid);
+    if (rc)
+      goto cleanup;
+  }
+
+cleanup:
+  refresh_lookups(bmfont);
+  return rc;
+}
+
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -1747,6 +1912,44 @@ cleanup:
     rc = result_BAD_ARG; /* the write did not reach the disc */
   bmfont->alloc->free(row);
   return rc;
+}
+
+result_t bmfont_save_map(const bmfont_t *bmfont,
+                         const char     *map,
+                         const char     *header)
+{
+  FILE                      *fp;
+  int                        i;
+  const bmfont_cmap_group_t *group;
+  char                       range[24];
+  int                        ok;
+
+  assert(bmfont);
+  assert(map);
+
+  fp = fopen(map, "w");
+  if (fp == NULL)
+    return result_FOPEN_FAILED;
+
+  if (header)
+    fputs(header, fp);
+
+  /* "%-15s " lines up the glyph IDs as the shipped sidecars do */
+  for (i = 0; i < bmfont->cmap_used; i++)
+  {
+    group = &bmfont->cmap[i];
+    if (group->first == group->last)
+      snprintf(range, sizeof(range), "U+%04lX", group->first);
+    else
+      snprintf(range, sizeof(range), "U+%04lX..U+%04lX",
+               group->first, group->last);
+    fprintf(fp, "%-15s %d\n", range, group->glyph);
+  }
+
+  ok = !ferror(fp);
+  if (fclose(fp) != 0)
+    ok = 0;
+  return ok ? result_OK : result_BAD_ARG;
 }
 
 /* -------------------------------------------------------------------------- */

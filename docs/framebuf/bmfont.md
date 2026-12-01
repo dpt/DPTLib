@@ -166,7 +166,9 @@ A font editor changes a loaded font in place. Each call costs about the same how
 - `bmfont_set_ascent()` moves the baseline. The cell bottom stays where it is.
 - `bmfont_add_rows()` adds rows of 32 blank cells. An implicit cmap grows to reach them. A cmap from a `.map` sidecar does not change.
 - `bmfont_get_codepoints()` lists the codepoints that map to a glyph.
+- `bmfont_set_codepoints()` replaces the codepoints that map to a glyph. A codepoint mapped to another glyph moves. The cmap then stops being implicit.
 - `bmfont_save_png()` writes the font back as a PNG. It writes no `.map` sidecar.
+- `bmfont_save_map()` writes the cmap as a `.map` sidecar, with an optional comment header. It joins consecutive codepoints on consecutive glyphs into one line.
 
 The writer puts the advance-width pixels at the left of each strip and draws the grid where `ttf2bmfont.py` does. So saving a loaded font keeps its glyphs and metrics, but moves any cosmetic pixels a hand-drawn font has elsewhere. A font loaded without baseline rows is saved without a grid, so it loads back with the same metrics. A font cannot be saved if every glyph in one row of 32 cells has a zero advance width, because the loader finds the cell height from those pixels.
 

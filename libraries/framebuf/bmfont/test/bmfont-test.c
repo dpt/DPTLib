@@ -2291,6 +2291,138 @@ Failure:
   return result_TEST_FAILED;
 }
 
+#define SAVE_TEST_MAP_A DPTLIB_TMPPREFIX "bmfont-save-a.map"
+
+/* Whether the file at path holds exactly text */
+static int file_is(const char *path, const char *text)
+{
+  FILE  *fp;
+  char   buf[512];
+  size_t n;
+
+  fp = fopen(path, "r");
+  if (fp == NULL)
+    return 0;
+
+  n = fread(buf, 1, sizeof(buf) - 1, fp);
+  fclose(fp);
+  buf[n] = '\0';
+  return strcmp(buf, text) == 0;
+}
+
+/* Edits the cmap of a blank face (U+0020..U+005F on glyphs 0..63): an alias,
+ * a codepoint stolen from another glyph, a save and load, and a return to
+ * the start, whose groups must join back up into one */
+static result_t bmfont_cmap_edit_test(const char *resources)
+{
+  static const unsigned long too_big   = 0x110000;
+  static const unsigned long a_alpha[] = { 0x391, 'A' };
+  static const unsigned long a[]       = { 'A' };
+  static const unsigned long space[]   = { ' ' };
+  static const char          edited[]  =
+    "# test\n"
+    "U+0021..U+0040  1\n"
+    "U+0041          0\n"
+    "U+0042..U+005F  34\n"
+    "U+0391          33\n";
+  static const char          restored[] = "U+0020..U+005F  0\n";
+
+  result_t      rc;
+  bmfont_t     *f = NULL;
+  bmfont_t     *g = NULL;
+  unsigned long cps[2];
+
+  NOT_USED(resources);
+
+  rc = bmfont_create_blank(NULL, 8, 10, 7, 2, &f);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_set_codepoints(f, 1, &too_big, 1) != result_BAD_ARG ||
+      bmfont_lookup(f, '!') != 1)
+  {
+    fprintf(stderr, "error: bmfont_set_codepoints took a bad codepoint\n");
+    goto Failure;
+  }
+
+  rc = bmfont_set_codepoints(f, 33, a_alpha, 2);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_lookup(f, 'A') != 33 || bmfont_lookup(f, 0x391) != 33 ||
+      bmfont_lookup(f, '@') != 32 || bmfont_lookup(f, 'B') != 34 ||
+      bmfont_get_codepoints(f, 33, cps, 2) != 2 ||
+      cps[0] != 'A' || cps[1] != 0x391)
+  {
+    fprintf(stderr, "error: alias is wrong\n");
+    goto Failure;
+  }
+
+  rc = bmfont_set_codepoints(f, 0, a, 1);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_lookup(f, 'A') != 0 || bmfont_lookup(f, ' ') != -1 ||
+      bmfont_get_codepoints(f, 33, cps, 2) != 1 || cps[0] != 0x391)
+  {
+    fprintf(stderr, "error: stolen codepoint is wrong\n");
+    goto Failure;
+  }
+
+  rc = bmfont_save_png(f, SAVE_TEST_PNG_A);
+  if (rc)
+    goto Failure;
+
+  rc = bmfont_save_map(f, SAVE_TEST_MAP_A, "# test\n");
+  if (rc)
+    goto Failure;
+
+  if (!file_is(SAVE_TEST_MAP_A, edited))
+  {
+    fprintf(stderr, "error: saved map is wrong\n");
+    goto Failure;
+  }
+
+  rc = bmfont_create(NULL, SAVE_TEST_PNG_A, &g);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_lookup(g, 'A') != 0 || bmfont_lookup(g, ' ') != -1 ||
+      bmfont_lookup(g, 0x391) != 33)
+  {
+    fprintf(stderr, "error: saved map did not load back the same\n");
+    goto Failure;
+  }
+
+  rc = bmfont_set_codepoints(f, 0, space, 1);
+  if (rc == result_OK)
+    rc = bmfont_set_codepoints(f, 33, a, 1);
+  if (rc == result_OK)
+    rc = bmfont_save_map(f, SAVE_TEST_MAP_A, NULL);
+  if (rc)
+    goto Failure;
+
+  if (!file_is(SAVE_TEST_MAP_A, restored))
+  {
+    fprintf(stderr, "error: restored map did not join up\n");
+    goto Failure;
+  }
+
+  bmfont_destroy(g);
+  bmfont_destroy(f);
+  remove(SAVE_TEST_PNG_A);
+  remove(SAVE_TEST_MAP_A);
+  return result_TEST_PASSED;
+
+
+Failure:
+  bmfont_destroy(g);
+  bmfont_destroy(f);
+  remove(SAVE_TEST_PNG_A);
+  remove(SAVE_TEST_MAP_A);
+  return result_TEST_FAILED;
+}
+
 /* Checks bmfont_wrap on a blank face, where 28 pixels fit three glyphs: it
  * breaks at spaces, at newlines and, for a long word, between characters */
 static result_t bmfont_wrap_test(const char *resources)
@@ -2388,6 +2520,10 @@ result_t bmfont_test(const char *resources)
     return rc;
 
   rc = bmfont_edit_test(resources);
+  if (rc != result_TEST_PASSED)
+    return rc;
+
+  rc = bmfont_cmap_edit_test(resources);
   if (rc != result_TEST_PASSED)
     return rc;
 
