@@ -1709,9 +1709,9 @@ static result_t bmfont_cmap_test(const char *resources)
   {
     { 0x20,     0  }, /* space */
     { 0x22,     2  }, /* " */
-    { 0x23,     -1 }, /* # is blank in the PNG */
+    { 0x23,     3  }, /* # */
     { 0x28,     8  }, /* ( */
-    { 0x2A,     -1 }, /* * is blank in the PNG */
+    { 0x2A,     10 }, /* * */
     { 0x41,     33 }, /* A */
     { 0x7E,     94 }, /* ~ */
     { 0x7F,     -1 }, /* DEL */
@@ -1894,7 +1894,8 @@ static result_t bmfont_metrics_test(const char *resources)
 /* ----------------------------------------------------------------------- */
 
 /* Checks UTF-8 measuring and caret placement, then draws a missing glyph and
- * checks it's the hollow box. GrongyUI maps neither '#' nor U+FFFD. */
+ * checks it's the hollow box. GrongyUI maps neither U+00A2 (cent) nor
+ * U+FFFD. */
 static result_t bmfont_utf8_test(const char *resources)
 {
   static const char sample[] = "A\xC2\xA9" "B"; /* 'A', copyright, 'B' */
@@ -1930,7 +1931,7 @@ static result_t bmfont_utf8_test(const char *resources)
 
   /* missing glyphs and malformed bytes advance by the cell width; unmapped
    * controls advance nothing; NBSP shares space's advance */
-  if (bmfont_caret_x(bmfont, "#", 1, NULL) + 1 != cellwidth ||
+  if (bmfont_caret_x(bmfont, "\xC2\xA2", 2, NULL) + 1 != cellwidth ||
       bmfont_caret_x(bmfont, "\x80", 1, NULL) + 1 != cellwidth ||
       bmfont_caret_x(bmfont, "\x01" "A", 2, NULL) !=
         bmfont_caret_x(bmfont, "A", 1, NULL) ||
@@ -1962,7 +1963,7 @@ static result_t bmfont_utf8_test(const char *resources)
     }
   }
 
-  /* draw '#' and check it's a 1px box over all but the last column, from the
+  /* draw U+00A2 and check it's a 1px box over all but the last column, from the
    * top of the cell down to just above the baseline */
 
   bm_width  = margin * 2 + cellwidth;
@@ -1981,7 +1982,7 @@ static result_t bmfont_utf8_test(const char *resources)
   pos.x = margin;
   pos.y = margin + ascent;
 
-  bmfont_draw(bmfont, &scr, "#", 1, black, white, NULL, &pos, &end_pos);
+  bmfont_draw(bmfont, &scr, "\xC2\xA2", 2, black, white, NULL, &pos, &end_pos);
   if (end_pos.x != pos.x + cellwidth)
   {
     fprintf(stderr, "error: box advanced to %d\n", end_pos.x);
