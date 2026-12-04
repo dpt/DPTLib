@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-04
+
 ### Added
 
 - `resources/bmfonts/RISC-OS-System`: the RISC OS System font, an 8×8
