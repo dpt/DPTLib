@@ -13,6 +13,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   dashes, ligatures). It comes from the RISC OS Kernel sources under the
   Apache License 2.0. `RISC-OS-SystemTall` is the same face at 8×16, as the
   RISC OS desktop draws it in square-pixel modes.
+- `io/dirlist.h`: `dirlist_sort` sorts a listing by name, type, size or date
+  (`dirlist_sort_t`).
+- `io/fileops.h`: recursive file operations. `fileops_mkdir`, `_copy`,
+  `_delete`, `_count`, `_stamp`, `_get_access`, `_set_access`, `_match` and
+  `_find`. Copy takes `FORCE` and `NEWER` flags.
+- `framebuf/bitmap.h`: `bitmap_load_gif` reads the first image of a GIF87a
+  or GIF89a file as p8. `bitmap_load` picks it by signature.
+  `bitmap_loads_filetype` accepts `filetype_RISCOS_GIF`.
+- `framebuf/bitmap-anim.h`: animated GIF decoding. `bitmap_anim_load_gif`
+  reads every image. `bitmap_anim_seek` composes any frame, honouring GIF
+  disposal. `bitmap_anim_play` and `bitmap_anim_tick` play a frame range
+  once or looped.
+- `framebuf/bmfont.h`: `bmfont_set_codepoints` changes the codepoints that
+  map to a glyph. `bmfont_save_map` writes the cmap back as a `.map`
+  sidecar.
+
+### Fixed
+
+- `bitmap_load_png` and `bitmap_save_png` leaked one libpng info struct per
+  call.
+- `resources/bmfonts/GrongyUI`: Regular and Bold now draw `# $ % & ' * @`,
+  so all printable ASCII is mapped.
 
 ## [0.11.0] - 2026-11-26
 
