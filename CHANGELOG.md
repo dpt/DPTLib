@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `utils/rng.h`: `rng_fbm2d` sums octaves of tiling value noise, and
   `rng_cells2d` gives tiling cell (Worley) noise with jitter and edge
   blending. Both are integer only, with no division.
+- `framebuf/bmfont.h`: `bmfont_spread` thickens or outlines a glyph by
+  copying its ink one pixel in each `bmfont_SPREAD` direction, and
+  `bmfont_spread_clips` says whether that would lose ink off the cell.
 
 ## [0.12.0] - 2026-12-04
 

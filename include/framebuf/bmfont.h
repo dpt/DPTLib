@@ -241,6 +241,44 @@ bmfont_width_t bmfont_get_advance(const bmfont_t *bmfont, int gid);
 void bmfont_set_advance(bmfont_t *bmfont, int gid, bmfont_width_t advance);
 
 /**
+ * The bit of a spread matrix for the cell at (\p column, \p row) of a 3 x 3
+ * grid, each 0..2. The centre, (1, 1), has no effect. A set cell copies each
+ * pixel of ink one pixel that way: bmfont_SPREAD(2, 1) copies it right.
+ */
+#define bmfont_SPREAD(column, row) (1u << ((row) * 3 + (column)))
+
+/**
+ * Report whether bmfont_spread() would copy any ink of a glyph off its cell.
+ *
+ * \param[in] bmfont  Bitmap font to query.
+ * \param[in] gid     Glyph ID, 0 to bmfont_get_count() - 1.
+ * \param[in] spread  A set of bmfont_SPREAD() bits.
+ * \return Non-zero if some ink would be lost.
+ */
+int bmfont_spread_clips(const bmfont_t *bmfont,
+                        int             gid,
+                        unsigned int    spread);
+
+/**
+ * Thicken or outline a glyph. Each set cell of \p spread copies the glyph's
+ * ink one pixel that way. To thicken, the copies are added to the ink. To
+ * outline, the copies replace the ink, less the pixels that were ink. Ink
+ * copied off the cell is lost: check first with bmfont_spread_clips(). If
+ * the glyph changes and some ink spread right, its advance width grows by a
+ * pixel, up to the cell width.
+ *
+ * \param[in] bmfont   Bitmap font to modify.
+ * \param[in] gid      Glyph ID, 0 to bmfont_get_count() - 1.
+ * \param[in] spread   A set of bmfont_SPREAD() bits. Zero changes nothing.
+ * \param[in] outline  Non-zero to outline, zero to thicken.
+ * \return Non-zero if the glyph's ink changed.
+ */
+int bmfont_spread(bmfont_t    *bmfont,
+                  int          gid,
+                  unsigned int spread,
+                  int          outline);
+
+/**
  * Map exactly the given codepoints to a glyph. Each codepoint that mapped to
  * \p gid before and is not in the list becomes unmapped. Each codepoint in
  * the list that mapped to another glyph moves to \p gid. The cmap stops

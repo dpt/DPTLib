@@ -2458,6 +2458,67 @@ static result_t bmfont_wrap_test(const char *resources)
   return at == len ? result_TEST_PASSED : result_TEST_FAILED;
 }
 
+/* Count a glyph's ink pixels. */
+static int ink_count(const bmfont_t *font, int gid, int w, int h)
+{
+  int n;
+  int y, x;
+
+  n = 0;
+  for (y = 0; y < h; y++)
+    for (x = 0; x < w; x++)
+      n += bmfont_get_ink(font, gid, x, y);
+
+  return n;
+}
+
+static result_t bmfont_spread_test(const char *resources)
+{
+  result_t  rc;
+  bmfont_t *font;
+  unsigned  all;
+  int       ok;
+
+  NOT_USED(resources);
+
+  rc = bmfont_create_blank(NULL, 8, 10, 7, 2, &font);
+  if (rc)
+    return rc;
+
+  all = 0x1FFu & ~bmfont_SPREAD(1, 1);
+
+  /* thicken one pixel right and down: the advance grows by a pixel */
+  bmfont_set_ink(font, 33, 3, 3, 1);
+  ok = !bmfont_spread_clips(font, 33, all) &&
+       bmfont_spread(font, 33, bmfont_SPREAD(2, 1) | bmfont_SPREAD(1, 2), 0) &&
+       ink_count(font, 33, 8, 10) == 3 &&
+       bmfont_get_ink(font, 33, 4, 3) && bmfont_get_ink(font, 33, 3, 4) &&
+       bmfont_get_advance(font, 33) == 8;
+
+  /* outline one pixel: a ring of 8 round an empty centre; no spread is a
+   * no-op */
+  bmfont_set_ink(font, 34, 5, 5, 1);
+  ok = ok && !bmfont_spread(font, 34, 0, 1) &&
+       bmfont_spread(font, 34, all, 1) &&
+       ink_count(font, 34, 8, 10) == 8 && !bmfont_get_ink(font, 34, 5, 5) &&
+       bmfont_get_ink(font, 34, 4, 4) && bmfont_get_ink(font, 34, 6, 6);
+
+  /* ink in the last column clips only when it spreads right */
+  bmfont_set_ink(font, 35, 7, 0, 1);
+  ok = ok && bmfont_spread_clips(font, 35, bmfont_SPREAD(2, 1)) &&
+       bmfont_spread_clips(font, 35, bmfont_SPREAD(1, 0)) &&
+       !bmfont_spread_clips(font, 35, bmfont_SPREAD(0, 2));
+
+  bmfont_destroy(font);
+  if (!ok)
+  {
+    fprintf(stderr, "error: bmfont_spread is wrong\n");
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+}
+
 /* ----------------------------------------------------------------------- */
 
 result_t bmfont_test(const char *resources)
@@ -2528,6 +2589,10 @@ result_t bmfont_test(const char *resources)
     return rc;
 
   rc = bmfont_wrap_test(resources);
+  if (rc != result_TEST_PASSED)
+    return rc;
+
+  rc = bmfont_spread_test(resources);
   if (rc != result_TEST_PASSED)
     return rc;
 

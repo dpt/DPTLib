@@ -1580,6 +1580,122 @@ void bmfont_set_advance(bmfont_t *bmfont, int gid, bmfont_width_t advance)
   }
 }
 
+/* -------------------------------------------------------------------------- */
+
+/** The bits of a glyph row that hold columns. */
+static unsigned int row_mask(const bmfont_t *bmfont)
+{
+  return bmfont->charwidth >= 32 ? ~0u : (1u << bmfont->charwidth) - 1;
+}
+
+/** A glyph row moved \p dx (-1, 0 or 1) columns right, cut to \p mask. */
+static unsigned int row_shift(unsigned int row, int dx, unsigned int mask)
+{
+  if (dx > 0)
+    row >>= 1;
+  else if (dx < 0)
+    row <<= 1;
+
+  return row & mask;
+}
+
+int bmfont_spread_clips(const bmfont_t *bmfont, int gid, unsigned int spread)
+{
+  unsigned int left;
+  int          h;
+  int          y;
+  unsigned int row;
+  int          dy, dx;
+
+  assert(bmfont);
+  assert(gid >= 0 && gid < bmfont->totalchars);
+
+  left = 1u << (bmfont->charwidth - 1);
+  h    = (int) bmfont->charheight;
+  for (y = 0; y < h; y++)
+  {
+    row = glyph_row_get(bmfont, gid, y);
+    if (row == 0)
+      continue;
+
+    for (dy = -1; dy <= 1; dy++)
+      for (dx = -1; dx <= 1; dx++)
+      {
+        if ((spread & bmfont_SPREAD(dx + 1, dy + 1)) == 0)
+          continue;
+        if (y + dy < 0 || y + dy >= h ||
+            (dx > 0 && (row & 1)) || (dx < 0 && (row & left)))
+          return 1;
+      }
+  }
+
+  return 0;
+}
+
+int bmfont_spread(bmfont_t    *bmfont,
+                  int          gid,
+                  unsigned int spread,
+                  int          outline)
+{
+  unsigned int mask;
+  int          h;
+  unsigned int above, cur, below;
+  int          changed;
+  int          y;
+  unsigned int grown;
+  int          dy, dx;
+  unsigned int src;
+  unsigned int row;
+
+  assert(bmfont);
+  assert(gid >= 0 && gid < bmfont->totalchars);
+
+  spread &= ~bmfont_SPREAD(1, 1);
+  if (spread == 0)
+    return 0;
+
+  /* ink at row y comes from row y - dy, so keep the rows above and below
+   * as they were before this pass wrote them */
+  mask    = row_mask(bmfont);
+  h       = (int) bmfont->charheight;
+  above   = 0;
+  cur     = glyph_row_get(bmfont, gid, 0);
+  changed = 0;
+  for (y = 0; y < h; y++)
+  {
+    below = y + 1 < h ? glyph_row_get(bmfont, gid, y + 1) : 0;
+    grown = 0;
+    for (dy = -1; dy <= 1; dy++)
+    {
+      src = dy < 0 ? below : dy > 0 ? above : cur;
+      for (dx = -1; dx <= 1; dx++)
+        if (spread & bmfont_SPREAD(dx + 1, dy + 1))
+          grown |= row_shift(src, dx, mask);
+    }
+
+    row = outline ? grown & ~cur : cur | grown;
+    if (row != cur)
+    {
+      glyph_row_set(bmfont, gid, y, row);
+      changed = 1;
+    }
+
+    above = cur;
+    cur   = below;
+  }
+
+  if (changed && (spread & (bmfont_SPREAD(2, 0) |
+                            bmfont_SPREAD(2, 1) |
+                            bmfont_SPREAD(2, 2))))
+    bmfont_set_advance(bmfont, gid,
+                       (bmfont_width_t) MIN((int) bmfont->adw[gid] + 1,
+                                            (int) bmfont->charwidth));
+
+  return changed;
+}
+
+/* -------------------------------------------------------------------------- */
+
 result_t bmfont_set_ascent(bmfont_t *bmfont, int ascent)
 {
   int bottom;
