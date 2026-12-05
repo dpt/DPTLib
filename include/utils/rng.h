@@ -29,6 +29,7 @@ extern "C"
 {
 #endif
 
+#include <limits.h>
 #include <stdint.h>
 
 #include "base/utils.h"
@@ -224,6 +225,129 @@ static INLINE int rng_noise2d(uint32_t seed,
   bot = c + ((d - c) * fx >> 8);
 
   return top + ((bot - top) * fy >> 8);
+}
+
+/**
+ * Fractal sum of tiling two-dimensional value noise.
+ *
+ * The first octave uses a lattice of 2^log2base cells each way. Each later
+ * octave doubles the lattice and halves the weight, stopping after "octaves"
+ * octaves or at one-pixel cells. The last octave takes the weight left over,
+ * so the weights always sum to 256. Octave n is seeded with seed + n, where
+ * n is its log2 lattice size. The sum tiles as rng_noise2d does.
+ *
+ * Integer only, with no division.
+ *
+ * \param[in] seed     Seed value.
+ * \param[in] x        Pixel column (>= 0).
+ * \param[in] y        Pixel row (>= 0).
+ * \param[in] log2size log2 of the tile size in pixels.
+ * \param[in] log2base log2 of the first octave's cells each way (<=
+ *                     log2size).
+ * \param[in] octaves  Most octaves to sum (> 0).
+ * \return A value in [0, 256).
+ */
+static INLINE int rng_fbm2d(uint32_t seed,
+                            int      x,
+                            int      y,
+                            int      log2size,
+                            int      log2base,
+                            int      octaves)
+{
+  int sum, log2n, last, weight;
+
+  sum    = 0;
+  last   = MIN(log2base + octaves - 1, log2size);
+  weight = 128;
+  for (log2n = log2base; log2n <= last; log2n++)
+  {
+    sum    += rng_noise2d(seed + (uint32_t) log2n, x, y, log2size, log2n,
+                          log2n) *
+              (log2n == last ? weight * 2 : weight);
+    weight >>= 1;
+  }
+
+  return sum >> 8;
+}
+
+/**
+ * Tiling two-dimensional cell (Worley) noise.
+ *
+ * A wrapping grid of 2^log2n cells each way covers the tile, with one
+ * feature point per cell. Each point strays from its cell's centre by the
+ * 8.8 jitter multiplier (256 lets it reach the cell's edges). The result is
+ * the squared distance to the nearest point, scaled so that a cell's size
+ * squared is 256 and clamped to 255. The 8.8 edges multiplier blends toward
+ * the gap between the nearest and second nearest points, which is dark along
+ * the borders between cells.
+ *
+ * Only the 3 x 3 cells around the pixel are searched, so a point more than a
+ * cell away is missed; with jitter up to 256 that seldom matters.
+ *
+ * Integer only, with no division.
+ *
+ * \param[in] seed     Seed value.
+ * \param[in] x        Pixel column (>= 0).
+ * \param[in] y        Pixel row (>= 0).
+ * \param[in] log2size log2 of the tile size in pixels.
+ * \param[in] log2n    log2 of the cells each way (< log2size).
+ * \param[in] jitter   8.8 multiplier of each point's offset (0..256).
+ * \param[in] edges    8.8 multiplier of the blend toward cell edges.
+ * \return A value in [0, 256) for edges in 0..256.
+ */
+static INLINE int rng_cells2d(uint32_t seed,
+                              int      x,
+                              int      y,
+                              int      log2size,
+                              int      log2n,
+                              int      jitter,
+                              int      edges)
+{
+  int log2c, c, mask, shift, cx, cy, best, second, i, j;
+
+  log2c  = log2size - log2n; /* log2 of the cell size in pixels */
+  c      = 1 << log2c;
+  mask   = (1 << log2n) - 1;
+  shift  = 2 * log2c - 8; /* takes a cell size squared to 256 */
+  cx     = x >> log2c;
+  cy     = y >> log2c;
+  best   = INT_MAX;
+  second = INT_MAX;
+
+  for (j = -1; j <= 1; j++)
+    for (i = -1; i <= 1; i++)
+    {
+      int      k;
+      uint32_t h;
+      int      px, py, dx, dy, d;
+
+      /* point position in unwrapped pixels, hashed from the wrapped cell */
+      k  = (((cy + j) & mask) << log2n) | ((cx + i) & mask);
+      h  = rng_hash32(seed, k);
+      px = (int) (h & (unsigned) (c - 1)) - c / 2;
+      py = (int) ((h >> 16) & (unsigned) (c - 1)) - c / 2;
+      px = (cx + i) * c + c / 2 + (px * jitter >> 8);
+      py = (cy + j) * c + c / 2 + (py * jitter >> 8);
+      dx = px - x;
+      dy = py - y;
+      d  = dx * dx + dy * dy;
+      if (d < best)
+      {
+        second = best;
+        best   = d;
+      }
+      else if (d < second)
+      {
+        second = d;
+      }
+    }
+
+  second -= best;
+  best    = shift >= 0 ? best >> shift : best << -shift;
+  second  = shift >= 0 ? second >> shift : second << -shift;
+  best    = MIN(best, 255);
+  second  = MIN(second, 255);
+  return best + ((second - best) * edges >> 8);
 }
 
 /* ----------------------------------------------------------------------- */

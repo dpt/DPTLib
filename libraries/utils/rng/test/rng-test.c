@@ -60,5 +60,38 @@ result_t rng_test(const char *resources)
       }
     }
 
+  /* fractal noise: one octave is plain noise; more stay in range and tile */
+  for (y = 0; y < 64; y++)
+    for (x = 0; x < 64; x++)
+    {
+      v = rng_fbm2d(7, x, y, 6, 2, 1);
+      if (v != rng_noise2d(7 + 2, x, y, 6, 2, 2))
+      {
+        printf("rng_fbm2d: one octave %d is not noise at %d,%d\n", v, x, y);
+        return result_TEST_FAILED;
+      }
+      v = rng_fbm2d(7, x, y, 6, 1, 8);
+      if (v < 0 || v >= 256 || v != rng_fbm2d(7, x + 64, y + 64, 6, 1, 8))
+      {
+        printf("rng_fbm2d: bad value %d at %d,%d\n", v, x, y);
+        return result_TEST_FAILED;
+      }
+    }
+
+  /* cell noise on a 64-pixel tile of 4 x 4 cells: in range, tiles, and with
+   * no jitter is zero at each cell's centre */
+  for (y = 0; y < 64; y++)
+    for (x = 0; x < 64; x++)
+    {
+      v = rng_cells2d(7, x, y, 6, 2, 256, 128);
+      if (v < 0 || v >= 256 ||
+          v != rng_cells2d(7, x + 64, y + 128, 6, 2, 256, 128) ||
+          (x % 16 == 8 && y % 16 == 8 && rng_cells2d(7, x, y, 6, 2, 0, 0)))
+      {
+        printf("rng_cells2d: bad value %d at %d,%d\n", v, x, y);
+        return result_TEST_FAILED;
+      }
+    }
+
   return result_TEST_PASSED;
 }
