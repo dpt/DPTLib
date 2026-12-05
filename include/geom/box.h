@@ -224,6 +224,18 @@ int box_could_hold(const box_t *b, int w, int h);
 void box_translated(const box_t *b, int x, int y, box_t *t);
 
 /**
+ * Make the box num/den of the way from box "a" to box "b", each edge moved
+ * on its own. Each edge rounds toward its edge in "a".
+ *
+ * \param[in]  a   The box at 0.
+ * \param[in]  b   The box at 1.
+ * \param[in]  num How far along, 0 to den.
+ * \param[in]  den The steps from "a" to "b" (> 0).
+ * \param[out] out The new box.
+ */
+void box_lerp(const box_t *a, const box_t *b, int num, int den, box_t *out);
+
+/**
  * Extend box "b" to include the point.
  *
  * \param[in] b The box to extend.

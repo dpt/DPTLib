@@ -95,6 +95,29 @@ static result_t test_translated(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_lerp(void)
+{
+  static const box_t a    = {   0,  0, 10, 10 };
+  static const box_t b    = { -10, 20, 40, 30 };
+  static const box_t half = {  -5, 10, 25, 20 };
+
+  box_t out;
+
+  box_lerp(&a, &b, 0, 4, &out);
+  if (!box_equal(&out, &a))
+    return result_TEST_FAILED;
+
+  box_lerp(&a, &b, 2, 4, &out);
+  if (!box_equal(&out, &half))
+    return result_TEST_FAILED;
+
+  box_lerp(&a, &b, 4, 4, &out);
+  if (!box_equal(&out, &b))
+    return result_TEST_FAILED;
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_list_add(void)
 {
   static const box_t a      = {  0,  0, 10, 10 };
@@ -196,6 +219,7 @@ result_t box_test(const char *resources)
     test_contains_box,
     test_contains_point,
     test_translated,
+    test_lerp,
     test_list_add,
     test_subtract
   };

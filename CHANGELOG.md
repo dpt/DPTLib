@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `framebuf/bmfont.h`: `bmfont_spread` thickens or outlines a glyph by
   copying its ink one pixel in each `bmfont_SPREAD` direction, and
   `bmfont_spread_clips` says whether that would lose ink off the cell.
+- `geom/box.h`: `box_lerp` makes the box part way from one box to another.
 
 ## [0.12.0] - 2026-12-04
 
