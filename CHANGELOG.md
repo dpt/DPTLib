@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `resources/bmfonts/Fibberish`: Fibberish, a proportional 16 px face
+  covering printable ASCII, rendered from the TTF with
+  `tools/bmfont/ttf2bmfont.py --size 16`. It is licensed under CC BY 3.0.
 - `utils/rng.h`: `rng_fbm2d` sums octaves of tiling value noise, and
   `rng_cells2d` gives tiling cell (Worley) noise with jitter and edge
   blending. Both are integer only, with no division.
