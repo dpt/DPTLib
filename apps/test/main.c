@@ -90,7 +90,8 @@ static const test_t tests[] =
   { "dirlist",    dirlist_test    },
   { "fileops",    fileops_test    },
   { "filetype",   filetype_test   },
-  { "path",       path_test       },
+  { "keyval",     keyval_test     },
+  { "path",     path_test       },
   { "stream",     stream_test     },
 
   { "array",      array_test      },

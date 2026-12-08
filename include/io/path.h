@@ -123,6 +123,18 @@ int path_is_dir(const char *path);
 int path_user_data(const char *app, char *out, size_t cap);
 
 /**
+ * Writes the per-user configuration directory for application 'app' into
+ * 'out' (capacity 'cap'), creating it and any missing parents. It is the
+ * same as path_user_data except on XDG systems, where it is
+ * `$XDG_CONFIG_HOME/<app>`, or `~/.config/<app>` when that is unset, with
+ * 'app' in lower case.
+ *
+ * \return Nonzero on success, zero if the base is unknown, the path does not
+ *         fit 'cap' or the directory cannot be made.
+ */
+int path_user_config(const char *app, char *out, size_t cap);
+
+/**
  * Writes the path of scrap file 'leaf' for application 'app' into 'out'
  * (capacity 'cap'), creating the application's scrap directory: a place for
  * short-lived files, such as one handed between programs. That is

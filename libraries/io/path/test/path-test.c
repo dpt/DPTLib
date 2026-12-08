@@ -188,13 +188,18 @@ static result_t test_user_data(void)
 #ifdef __APPLE__
   static const char want[] = DPTLIB_TMPPREFIX
                              "dptlib-path-test/Library/Application Support/Test";
+  static const char want_config[] = DPTLIB_TMPPREFIX
+                                    "dptlib-path-test/Library/Application Support/Test";
 #else
   static const char want[] = DPTLIB_TMPPREFIX
                              "dptlib-path-test/.local/share/test";
+  static const char want_config[] = DPTLIB_TMPPREFIX
+                                    "dptlib-path-test/.config/test";
 #endif
 
   char        saved_home[DPTLIB_MAXPATH];
   char        saved_xdg[DPTLIB_MAXPATH];
+  char        saved_xdg_config[DPTLIB_MAXPATH];
   const char *env;
   char        out[DPTLIB_MAXPATH];
   int         ok;
@@ -203,14 +208,22 @@ static result_t test_user_data(void)
   snprintf(saved_home, sizeof(saved_home), "%s", env ? env : "");
   env = getenv("XDG_DATA_HOME");
   snprintf(saved_xdg, sizeof(saved_xdg), "%s", env ? env : "");
+  env = getenv("XDG_CONFIG_HOME");
+  snprintf(saved_xdg_config, sizeof(saved_xdg_config), "%s", env ? env : "");
 
   setenv("HOME", home, 1);
   unsetenv("XDG_DATA_HOME");
+  unsetenv("XDG_CONFIG_HOME");
 
   ok = path_user_data("Test", out, sizeof(out)) &&
        strcmp(out, want) == 0 &&
        path_exists(out) && path_is_dir(out) &&
        !path_user_data("Test", out, 8);
+  ok = ok &&
+       path_user_config("Test", out, sizeof(out)) &&
+       strcmp(out, want_config) == 0 &&
+       path_exists(out) && path_is_dir(out) &&
+       !path_user_config("Test", out, 8);
 
   /* path_is_dir must tell a file from a directory */
   if (ok)
@@ -230,6 +243,8 @@ static result_t test_user_data(void)
   setenv("HOME", saved_home, 1);
   if (saved_xdg[0] != '\0')
     setenv("XDG_DATA_HOME", saved_xdg, 1);
+  if (saved_xdg_config[0] != '\0')
+    setenv("XDG_CONFIG_HOME", saved_xdg_config, 1);
 
   return ok ? result_TEST_PASSED : result_TEST_FAILED;
 #endif

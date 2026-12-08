@@ -280,7 +280,13 @@ static int path_mkdir(const char *path)
 #endif
 }
 
-int path_user_data(const char *app, char *out, size_t cap)
+/* Shared by path_user_data and path_user_config, which differ only in the
+ * XDG variable 'xdg' and its fallback 'fallback' under $HOME. */
+static int path_user_dir(const char *app,
+                         const char *xdg,
+                         const char *fallback,
+                         char       *out,
+                         size_t      cap)
 {
   const char *base;
   int         n;
@@ -291,6 +297,9 @@ int path_user_data(const char *app, char *out, size_t cap)
 
   assert(app);
   assert(out);
+
+  NOT_USED(xdg);
+  NOT_USED(fallback);
 
   n = -1;
 #if defined(__riscos)
@@ -307,7 +316,7 @@ int path_user_data(const char *app, char *out, size_t cap)
     n = snprintf(out, cap, "%s/Library/Application Support/%s", base, app);
 #else
   /* XDG names are lower case by convention */
-  base = getenv("XDG_DATA_HOME");
+  base = getenv(xdg);
   if (base != NULL && base[0] != '\0')
   {
     n = snprintf(out, cap, "%s/%s", base, app);
@@ -316,7 +325,7 @@ int path_user_data(const char *app, char *out, size_t cap)
   {
     base = getenv("HOME");
     if (base != NULL)
-      n = snprintf(out, cap, "%s/.local/share/%s", base, app);
+      n = snprintf(out, cap, "%s/%s/%s", base, fallback, app);
   }
   if (n >= 0 && (size_t) n < cap)
     for (p = out + n - strlen(app); *p != '\0'; p++)
@@ -345,6 +354,16 @@ int path_user_data(const char *app, char *out, size_t cap)
 #endif
 
   return path_mkdir(out) && path_is_dir(out);
+}
+
+int path_user_data(const char *app, char *out, size_t cap)
+{
+  return path_user_dir(app, "XDG_DATA_HOME", ".local/share", out, cap);
+}
+
+int path_user_config(const char *app, char *out, size_t cap)
+{
+  return path_user_dir(app, "XDG_CONFIG_HOME", ".config", out, cap);
 }
 
 int path_scrap(const char *app, const char *leaf, char *out, size_t cap)
