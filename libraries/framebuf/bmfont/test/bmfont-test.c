@@ -2408,6 +2408,41 @@ static result_t bmfont_cmap_edit_test(const char *resources)
     goto Failure;
   }
 
+  /* removing a row cuts the group that crosses it */
+  if (bmfont_remove_rows(f, 0) != result_BAD_ARG ||
+      bmfont_remove_rows(f, 2) != result_BAD_ARG)
+  {
+    fprintf(stderr, "error: bmfont_remove_rows took a bad argument\n");
+    goto Failure;
+  }
+
+  rc = bmfont_remove_rows(f, 1);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_get_count(f) != 32 || bmfont_lookup(f, '?') != 31 ||
+      bmfont_lookup(f, '@') != -1 || bmfont_lookup(f, 'A') != -1)
+  {
+    fprintf(stderr, "error: removed row is still mapped\n");
+    goto Failure;
+  }
+
+  /* an implicit cmap shrinks with the rows */
+  bmfont_destroy(f);
+  f  = NULL;
+  rc = bmfont_create_blank(NULL, 8, 10, 7, 3, &f);
+  if (rc == result_OK)
+    rc = bmfont_remove_rows(f, 2);
+  if (rc)
+    goto Failure;
+
+  if (bmfont_get_count(f) != 32 || bmfont_lookup(f, ' ' + 31) != 31 ||
+      bmfont_lookup(f, ' ' + 32) != -1)
+  {
+    fprintf(stderr, "error: implicit cmap did not shrink\n");
+    goto Failure;
+  }
+
   bmfont_destroy(g);
   bmfont_destroy(f);
   remove(SAVE_TEST_PNG_A);

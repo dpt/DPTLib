@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `io/path.h`: `path_user_config` gives an application's per-user settings
   directory: Application Support on macOS, `XDG_CONFIG_HOME` on Linux,
   `APPDATA` on Windows and `Choices$Write` on RISC OS.
+- `framebuf/bmfont.h`: `bmfont_remove_rows` removes rows of 32 glyphs
+  from the end of a font and unmaps their codepoints.
 
 ### Changed
 

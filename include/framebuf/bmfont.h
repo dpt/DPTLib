@@ -324,6 +324,20 @@ result_t bmfont_set_ascent(bmfont_t *bmfont, int ascent);
 result_t bmfont_add_rows(bmfont_t *bmfont, int rows);
 
 /**
+ * Remove rows of 32 glyphs from the end of a font, with their ink and
+ * advance widths. Codepoints that mapped to a removed glyph become unmapped.
+ * If the font has the implicit cmap, the cmap shrinks to the glyphs that are
+ * left.
+ *
+ * \param[in] bmfont  Bitmap font to modify.
+ * \param[in] rows    Number of rows to remove, 1 or more. At least one row
+ *                    must stay.
+ * \return \ref result_OK on success, or \ref result_BAD_ARG if \p rows is
+ *         out of range. On failure the font is unchanged.
+ */
+result_t bmfont_remove_rows(bmfont_t *bmfont, int rows);
+
+/**
  * Resize the cell by adding or removing columns and rows at its edges. A
  * positive count adds blank pixels at that edge and a negative count removes
  * them, with their ink. Ink keeps its place relative to the edges it does

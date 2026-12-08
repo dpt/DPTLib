@@ -1775,6 +1775,56 @@ result_t bmfont_add_rows(bmfont_t *bmfont, int rows)
   return result_OK;
 }
 
+result_t bmfont_remove_rows(bmfont_t *bmfont, int rows)
+{
+  int                  newtotal;
+  int                  i;
+  bmfont_cmap_group_t *group;
+
+  assert(bmfont);
+
+  if (rows < 1 || rows >= bmfont->totalchars / CHARS_PER_ROW)
+    return result_BAD_ARG;
+
+  newtotal = bmfont->totalchars - CHARS_PER_ROW * rows;
+
+  /* the glyph and advance width blocks keep their size: the box moves down
+   * into the space they already have, so nothing below can fail */
+  bmfont->totalchars = newtotal;
+  bmfont->adw_used   = newtotal;
+  (void) make_box_glyph(bmfont);
+  refresh_maxadw(bmfont);
+
+  if (bmfont->implicit_cmap)
+  {
+    /* never grows: the cmap held a group if any glyph had an advance */
+    (void) set_implicit_cmap(bmfont);
+  }
+  else
+  {
+    /* drop the groups past the end and cut the one that crosses it */
+    for (i = bmfont->cmap_used - 1; i >= 0; i--)
+    {
+      group = &bmfont->cmap[i];
+      if (group->glyph >= newtotal)
+      {
+        array_delete_element(bmfont->cmap, sizeof(*bmfont->cmap),
+                             bmfont->cmap_used, i);
+        bmfont->cmap_used--;
+      }
+      else if ((unsigned long) (newtotal - group->glyph) <=
+               group->last - group->first)
+      {
+        group->last = group->first +
+                      (unsigned long) (newtotal - 1 - group->glyph);
+      }
+    }
+  }
+
+  refresh_lookups(bmfont);
+  return result_OK;
+}
+
 result_t bmfont_resize(bmfont_t *bmfont,
                        int       left,
                        int       top,

@@ -165,6 +165,7 @@ A font editor changes a loaded font in place. Each call costs about the same how
 - `bmfont_get_advance()` and `bmfont_set_advance()` read and change a glyph's advance width as stored: the count of value-2 pixels, without the letter-spacing pixel added at use.
 - `bmfont_set_ascent()` moves the baseline. The cell bottom stays where it is.
 - `bmfont_add_rows()` adds rows of 32 blank cells. An implicit cmap grows to reach them. A cmap from a `.map` sidecar does not change.
+- `bmfont_remove_rows()` removes rows of 32 cells from the end. Codepoints that mapped to a removed cell become unmapped. An implicit cmap shrinks with the cells.
 - `bmfont_get_codepoints()` lists the codepoints that map to a glyph.
 - `bmfont_set_codepoints()` replaces the codepoints that map to a glyph. A codepoint mapped to another glyph moves. The cmap then stops being implicit.
 - `bmfont_save_png()` writes the font back as a PNG. It writes no `.map` sidecar.
