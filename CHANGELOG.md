@@ -18,6 +18,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   copying its ink one pixel in each `bmfont_SPREAD` direction, and
   `bmfont_spread_clips` says whether that would lose ink off the cell.
 - `geom/box.h`: `box_lerp` makes the box part way from one box to another.
+- `resources/bmfonts/Dune-UI` (Regular and Bold) and
+  `resources/bmfonts/Dune-Script`: faces inspired by Dune II.
+- `io/keyval.h`: reads and writes flat `key = value` files with `#`
+  comments. A bad line goes to a callback and is skipped. A write goes
+  through a temporary file and a rename, so a failed write leaves the old
+  file whole.
+- `io/path.h`: `path_user_config` gives an application's per-user settings
+  directory: Application Support on macOS, `XDG_CONFIG_HOME` on Linux,
+  `APPDATA` on Windows and `Choices$Write` on RISC OS.
+
+### Changed
+
+- `resources/bmfonts`: BBC-MicroProp, DPT-CookeTall, DPT-Digits,
+  DPT-DigitsLg, Dune-UI Bold, MS Sans Serif, Nokia, RISC-OS-System,
+  RISC-OS-SystemTall, Tiny and ZX-GliderRider are trimmed.
 
 ## [0.12.0] - 2026-12-04
 
