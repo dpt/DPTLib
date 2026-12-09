@@ -376,6 +376,43 @@ result_t array_test(const char *resources)
       goto Failure;
   }
 
+  printf("test: alloc_counting attributes blocks to owners\n");
+  {
+    int   a, b, prev;
+    char *p, *q;
+
+    a = alloc_counting_claim_owner();
+    b = alloc_counting_claim_owner();
+    if (a == 0 || b == 0 || a == b)
+      goto Failure;
+
+    prev = alloc_counting_set_owner(a);
+    p    = alloc_counting_malloc(100);
+    alloc_counting_set_owner(b);
+    p = alloc_counting_realloc(p, 300); /* stays with a */
+    q = alloc_counting_malloc(20);
+    alloc_counting_set_owner(prev);
+    if (p == NULL || q == NULL ||
+        alloc_counting_owner_bytes(a) != 300 ||
+        alloc_counting_owner_bytes(b) != 20)
+      goto Failure;
+
+    /* a released slot with live blocks is not handed out again */
+    alloc_counting_release_owner(a);
+    prev = alloc_counting_claim_owner();
+    alloc_counting_release_owner(prev);
+    if (prev == a)
+      goto Failure;
+
+    alloc_counting_free(p);
+    alloc_counting_free(q);
+    if (alloc_counting_owner_bytes(a) != 0 ||
+        alloc_counting_owner_bytes(b) != 0)
+      goto Failure;
+
+    alloc_counting_release_owner(b);
+  }
+
 
   return result_TEST_PASSED;
 

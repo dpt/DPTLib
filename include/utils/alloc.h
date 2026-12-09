@@ -79,6 +79,44 @@ void alloc_counting_get_stats(alloc_stats_t *out);
  */
 void alloc_counting_reset_lows(void);
 
+/** The number of owner slots, the unattributed slot 0 included. */
+#define alloc_COUNTING_OWNERS 64
+
+/**
+ * Claim an owner slot, to attribute blocks to with alloc_counting_set_owner.
+ * A slot is only reused once all of its blocks are freed.
+ *
+ * \return Slot, or 0 (unattributed) if none is free.
+ */
+int alloc_counting_claim_owner(void);
+
+/**
+ * Give back an owner slot from alloc_counting_claim_owner. Its blocks still
+ * count against it until freed.
+ *
+ * \param[in] owner Slot, or 0 for none.
+ */
+void alloc_counting_release_owner(int owner);
+
+/**
+ * Attribute blocks allocated from now on to an owner slot. A block keeps its
+ * owner when resized.
+ *
+ * \param[in] owner Slot, or 0 for unattributed.
+ *
+ * \return The previous owner slot.
+ */
+int alloc_counting_set_owner(int owner);
+
+/**
+ * Retrieve the bytes allocated now by an owner slot.
+ *
+ * \param[in] owner Slot.
+ *
+ * \return Bytes, as requested.
+ */
+size_t alloc_counting_owner_bytes(int owner);
+
 /**
  * Duplicate a NUL-terminated string through an allocator's malloc hook.
  *

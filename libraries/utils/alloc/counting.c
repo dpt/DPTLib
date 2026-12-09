@@ -17,7 +17,12 @@
  * would. */
 typedef union counted
 {
-  size_t      size;
+  struct
+  {
+    size_t size;
+    int    owner; /* slot the block counts against */
+  }
+  h;
   void       *pointer;
   long long   integer;
   long double real;
@@ -25,6 +30,10 @@ typedef union counted
 counted_t;
 
 static alloc_stats_t stats;
+
+static int           owner;                                /* current owner slot */
+static size_t        owner_bytes[alloc_COUNTING_OWNERS];   /* bytes by slot */
+static char          owner_claimed[alloc_COUNTING_OWNERS]; /* slot 0 is never claimed */
 
 static void counting_update_range(void)
 {
@@ -43,8 +52,10 @@ static void *counting_new_block(counted_t *block, size_t size)
   if (block == NULL)
     return NULL;
 
-  block->size   = size;
-  stats.bytes  += size;
+  block->h.size        = size;
+  block->h.owner       = owner;
+  owner_bytes[owner]  += size;
+  stats.bytes         += size;
   stats.blocks += 1;
   stats.allocs += 1;
   counting_update_range();
@@ -84,14 +95,15 @@ void *alloc_counting_realloc(void *ptr, size_t size)
     return NULL;
 
   block    = (counted_t *) ptr - 1;
-  old_size = block->size;
+  old_size = block->h.size;
 
   block = realloc(block, sizeof(*block) + size);
   if (block == NULL)
     return NULL;
 
-  block->size  = size;
-  stats.bytes += size - old_size;
+  block->h.size                = size;
+  owner_bytes[block->h.owner] += size - old_size;
+  stats.bytes                 += size - old_size;
   counting_update_range();
 
   return block + 1;
@@ -104,8 +116,9 @@ void alloc_counting_free(void *ptr)
   if (ptr == NULL)
     return;
 
-  block         = (counted_t *) ptr - 1;
-  stats.bytes  -= block->size;
+  block                        = (counted_t *) ptr - 1;
+  owner_bytes[block->h.owner] -= block->h.size;
+  stats.bytes                 -= block->h.size;
   stats.blocks -= 1;
   stats.frees  += 1;
   counting_update_range();
@@ -135,4 +148,38 @@ void alloc_counting_reset_lows(void)
 {
   stats.bytes_low  = stats.bytes;
   stats.blocks_low = stats.blocks;
+}
+
+int alloc_counting_claim_owner(void)
+{
+  int i;
+
+  for (i = 1; i < alloc_COUNTING_OWNERS; i++)
+    if (!owner_claimed[i] && owner_bytes[i] == 0)
+    {
+      owner_claimed[i] = 1;
+      return i;
+    }
+
+  return 0;
+}
+
+void alloc_counting_release_owner(int doomed)
+{
+  owner_claimed[doomed] = 0;
+}
+
+int alloc_counting_set_owner(int new_owner)
+{
+  int old_owner;
+
+  old_owner = owner;
+  owner     = new_owner;
+
+  return old_owner;
+}
+
+size_t alloc_counting_owner_bytes(int slot)
+{
+  return owner_bytes[slot];
 }
