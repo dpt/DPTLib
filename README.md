@@ -1,6 +1,6 @@
 # DPTLib
 
-version 0.13.0
+version 0.14.0
 
 [![Build status](https://github.com/dpt/DPTLib/actions/workflows/ci.yml/badge.svg)](https://github.com/dpt/DPTLib/actions)
 
