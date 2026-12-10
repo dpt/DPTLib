@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `screen_copy_bitmap_faded` draws a 32bpp source with no alpha channel as
+  opaque. It took the padding byte for alpha, so the image could vanish.
+
 ## [0.13.0] - 2026-12-10
 
 ### Added

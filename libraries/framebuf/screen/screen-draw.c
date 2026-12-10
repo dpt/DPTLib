@@ -1559,6 +1559,7 @@ result_t screen_copy_bitmap_faded(screen_t       *scr,
   int                  sx, sy;
   colour_t             c;
   unsigned int         r, g, b;
+  pixelfmt_t           fmt;
   bitmap_t             faded;
 
   if (amount <= 0)
@@ -1612,7 +1613,12 @@ result_t screen_copy_bitmap_faded(screen_t       *scr,
     }
   }
 
-  rc = bitmap_init(alloc, &faded, in->size, pixelfmt_rgba8888,
+  /* a deep source with no alpha stays opaque: its top byte is only padding */
+  fmt = (src_is_deep(in) && !pixelfmt_has_alpha(in->format))
+      ? pixelfmt_rgbx8888
+      : pixelfmt_rgba8888;
+
+  rc = bitmap_init(alloc, &faded, in->size, fmt,
                    in->size.w * (int) sizeof(*pixels), NULL, pixels);
   if (rc == result_OK)
     rc = screen_copy_bitmap_i(scr, x, y, &faded, NULL,

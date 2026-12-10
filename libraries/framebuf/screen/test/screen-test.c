@@ -2095,7 +2095,8 @@ static result_t test_copy_bitmap_bgr_source(void)
 
 /* screen_copy_bitmap_faded of a raw and an RLE source, an opaque red pixel
  * then a transparent one, toward white at 0, 128 and 256: the opaque pixel
- * mixes by amount/256 and the transparent one leaves the screen alone. */
+ * mixes by amount/256 and the transparent one leaves the screen alone. An x
+ * source is opaque whatever its padding byte. */
 static result_t test_copy_bitmap_faded(void)
 {
   static const int        amounts[] = { 0, 128, 256 };
@@ -2159,6 +2160,24 @@ static result_t test_copy_bitmap_faded(void)
   }
 
   free(comp.base);
+
+  /* the same pixels with no alpha channel: both are opaque, even the one
+   * whose padding byte is zero */
+  raw.format = pixelfmt_rgbx8888;
+  for (i = 0; i < NELEMS(amounts); i++)
+  {
+    scrbuf[1] = bg.primary;
+    want      = colour_rgb(mixed[i], mixed[i], mixed[i]);
+
+    if (screen_copy_bitmap_faded(&scr, 0, 0, &raw, white,
+                                 amounts[i]) != result_OK ||
+        ((scrbuf[1] ^ want.primary) & 0x00FFFFFF) != 0)
+    {
+      printf("screen: faded (rgbx8888, amount %d) got 0x%08X want 0x%08X\n",
+             amounts[i], scrbuf[1], want.primary);
+      return result_TEST_FAILED;
+    }
+  }
 
   return result_TEST_PASSED;
 }
