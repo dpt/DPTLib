@@ -32,9 +32,9 @@ static void jpeg_output_message(j_common_ptr cinfo)
 
 /* ----------------------------------------------------------------------- */
 
-result_t bitmap_load_jpeg(const alloc_t *alloc,
-                          bitmap_t      *bm,
-                          const char    *filename)
+result_t bitmap_load_jpeg(const alloc_t *volatile alloc,
+                          bitmap_t               *bm,
+                          const char             *filename)
 {
   result_t rc;
   FILE    *fp;
