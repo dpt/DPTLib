@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `APPDATA` on Windows and `Choices$Write` on RISC OS.
 - `framebuf/bmfont.h`: `bmfont_remove_rows` removes rows of 32 glyphs
   from the end of a font and unmaps their codepoints.
+- `utils/alloc.h`: the counting allocator can charge blocks to owner slots.
+  `alloc_counting_claim_owner` and `alloc_counting_release_owner` manage the
+  slots, `alloc_counting_set_owner` picks the one to charge and
+  `alloc_counting_owner_bytes` reads its live bytes. A block keeps its owner
+  when resized.
 
 ### Changed
 
