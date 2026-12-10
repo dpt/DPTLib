@@ -2640,6 +2640,7 @@ static void bmfont_drawchar_p4_2w_o(void          *vscreen,
     case  1: *scr2 = (((row & (1u << 0)) ? fg : bg) << 0) | (*scr2 & 0xF0);
       break;
 
+    case 16: *scr2++ = tab >> (((row >> 14) & 3) << 3);
     case 14: *scr2++ = tab >> (((row >> 12) & 3) << 3);
     case 12: *scr2++ = tab >> (((row >> 10) & 3) << 3);
     case 10: *scr2++ = tab >> (((row >>  8) & 3) << 3);
@@ -2722,6 +2723,7 @@ static void bmfont_drawchar_p4_2w_t(void          *vscreen,
         *scr2 = (fg << 0) | (*scr2 & 0xF0);
       break;
 
+    case 16: ts = (((row >> 14) & 3) << 3); px = (*scr2 & (bgtab >> ts)) | (fgtab >> ts); *scr2++ = px;
     case 14: ts = (((row >> 12) & 3) << 3); px = (*scr2 & (bgtab >> ts)) | (fgtab >> ts); *scr2++ = px;
     case 12: ts = (((row >> 10) & 3) << 3); px = (*scr2 & (bgtab >> ts)) | (fgtab >> ts); *scr2++ = px;
     case 10: ts = (((row >>  8) & 3) << 3); px = (*scr2 & (bgtab >> ts)) | (fgtab >> ts); *scr2++ = px;

@@ -1486,6 +1486,96 @@ Failure:
 
 /* ----------------------------------------------------------------------- */
 
+/* Draws a run of full-width glyphs to a p4 screen and checks that each one
+ * has ink. In DPT-DigitsLg 'm' fills its whole 16px cell and advances 17px,
+ * so the run lands on both even and odd pixels: both 4bpp nibble shifts. */
+static result_t bmfont_full_width_test(const char *resources)
+{
+  static const char sample[]  = "mmmmmm";
+  static const int  margin    = 8;
+  static const int  bm_width  = 160;
+  static const int  bm_height = 40;
+
+  result_t       rc;
+  colour_t       palette[16];
+  unsigned char  p4[160 / 2 * 40];
+  const char    *filename;
+  bmfont_t      *bmfont = NULL;
+  bmfont_width_t advance;
+  int            ascent;
+  bitmap_t       bm;
+  screen_t       scr;
+  int            transparent;
+  colour_t       bg;
+  point_t        pos;
+  int            i;
+  int            ink;
+  int            x, y;
+
+  define_pico8_palette(&palette[0]);
+
+  filename = pathf("%s/resources/bmfonts/DPT-DigitsLg/Regular.png",
+                   resources);
+
+  rc = bmfont_create(NULL, filename, &bmfont);
+  if (rc)
+  {
+    fprintf(stderr, "Error: Failed to load font %s\n", filename);
+    return result_TEST_FAILED;
+  }
+
+  rc = bmfont_measure(bmfont, sample, 1, NULL, INT_MAX, NULL, &advance);
+  if (rc)
+    goto Failure;
+
+  bmfont_get_info(bmfont, NULL, NULL, &ascent, NULL);
+
+  bitmap_init(NULL, &bm, SIZE2D(bm_width, bm_height), pixelfmt_p4,
+              bm_width / 2, palette, p4);
+  screen_for_bitmap(&scr, &bm);
+
+  for (transparent = 0; transparent < 2; transparent++)
+  {
+    bg  = transparent ? colour_rgba(0, 0, 0, 0)
+                      : palette[palette_PICO8_RED];
+    pos = POINT(margin, margin + ascent);
+
+    bitmap_clear(&bm, palette[palette_PICO8_DARK_BLUE]);
+
+    rc = bmfont_draw(bmfont, &scr, sample, (int) strlen(sample),
+                     palette[palette_PICO8_WHITE], bg, NULL, &pos, NULL);
+    if (rc)
+      goto Failure;
+
+    for (i = 0; i < (int) strlen(sample); i++)
+    {
+      ink = 0;
+      for (y = 0; y < bm_height; y++)
+        for (x = margin + i * advance; x < margin + (i + 1) * advance; x++)
+          if (((p4[y * bm_width / 2 + x / 2] >> ((x & 1) * 4)) & 0xF) ==
+              palette_PICO8_WHITE)
+            ink++;
+
+      if (ink == 0)
+      {
+        fprintf(stderr, "error: glyph %d of \"%s\"%s has no ink\n", i,
+                sample, transparent ? " (transparent)" : "");
+        goto Failure;
+      }
+    }
+  }
+
+  bmfont_destroy(bmfont);
+  return result_TEST_PASSED;
+
+
+Failure:
+  bmfont_destroy(bmfont);
+  return result_TEST_FAILED;
+}
+
+/* ----------------------------------------------------------------------- */
+
 /* Checks caret hit-testing against bmfont_caret_x and bmfont_measure, then
  * draws an I-beam and checks its pixels. */
 static result_t bmfont_caret_test(const char *resources)
@@ -2592,6 +2682,10 @@ result_t bmfont_test(const char *resources)
     return rc;
 
   rc = bmfont_measure_render_match_test(resources);
+  if (rc != result_TEST_PASSED)
+    return rc;
+
+  rc = bmfont_full_width_test(resources);
   if (rc != result_TEST_PASSED)
     return rc;
 
