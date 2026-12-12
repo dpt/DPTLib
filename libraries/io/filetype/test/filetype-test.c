@@ -52,6 +52,20 @@ static result_t test_from_ext_null(void)
   return result_TEST_PASSED;
 }
 
+/* only the leaf's extension counts: a dot in a directory name does not */
+static result_t test_from_path(void)
+{
+#ifndef __riscos
+  if (filetype_from_path("dir/a.b/pic.PNG").riscos != 0xB60 ||
+      filetype_from_path("pic.png").riscos != 0xB60 ||
+      filetype_from_path("dir.png/noext").riscos != filetype_DATA.riscos ||
+      filetype_from_path("trailing.").riscos != filetype_DATA.riscos)
+    return result_TEST_FAILED;
+#endif
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_from_riscos_known(void)
 {
   filetype_t t;
@@ -158,6 +172,7 @@ result_t filetype_test(const char *resources)
     test_from_ext_case_insensitive,
     test_from_ext_unknown,
     test_from_ext_null,
+    test_from_path,
     test_from_riscos_known,
     test_from_riscos_ends,
     test_from_ext_alias,

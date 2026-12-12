@@ -49,6 +49,16 @@ extern const filetype_t filetype_DATA;
 filetype_t filetype_from_ext(const char *ext);
 
 /**
+ * Look up a filetype by the extension of a path's leafname: whatever follows
+ * the leaf's last '.', as for filetype_from_ext.
+ * \param[in] path Host path or leafname.
+ * \return The matching filetype_t, or filetype_DATA if the leaf has no
+ *         extension or it is unrecognised. RISC OS leaves carry no
+ *         extension, so there this always yields filetype_DATA.
+ */
+filetype_t filetype_from_path(const char *path);
+
+/**
  * Look up a filetype by its RISC OS filetype number.
  * \param[in] riscos RISC OS filetype number.
  * \return The matching filetype_t, or filetype_DATA if riscos is not in the

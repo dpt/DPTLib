@@ -12,6 +12,7 @@
 #include "utils/barith.h" 
 
 #include "io/filetype.h"
+#include "io/path.h"
 
 /* ----------------------------------------------------------------------- */
 
@@ -1336,6 +1337,15 @@ filetype_t filetype_from_ext(const char *ext)
   }
 
   return filetype_DATA;
+}
+
+filetype_t filetype_from_path(const char *path)
+{
+  const char *dot;
+
+  dot = strrchr(path_leaf(path), '.');
+
+  return filetype_from_ext(dot != NULL ? dot + 1 : NULL);
 }
 
 result_t filetype_set(const char *path, filetype_t type)
