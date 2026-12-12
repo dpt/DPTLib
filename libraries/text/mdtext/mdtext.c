@@ -24,13 +24,16 @@ static colour_t mdtext_span_colour(mdspans_style_t style)
   }
 }
 
-/* the face a run is drawn in: a bold span's in the bold face where there is
- * one, everything else in the regular face */
+/* the face a run is drawn in: a bold or italic span's in the bold or italic
+ * face where there is one, everything else in the regular face */
 static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
                                  const mdspan_t *span)
 {
-  return span != NULL && span->style == mdspans_BOLD && mdtext->bold != NULL
-         ? mdtext->bold : mdtext->font;
+  if (span != NULL && span->style == mdspans_BOLD && mdtext->bold != NULL)
+    return mdtext->bold;
+  if (span != NULL && span->style == mdspans_ITALIC && mdtext->italic != NULL)
+    return mdtext->italic;
+  return mdtext->font;
 }
 
 /* Split off the next run of up to len bytes at byte offset off of the text:
@@ -215,6 +218,7 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
   relaid = 0;
   if (mdtext->lines == NULL || wrap_width != mdtext->laid_wrap ||
       mdtext->font != mdtext->laid_font || mdtext->bold != mdtext->laid_bold ||
+      mdtext->italic != mdtext->laid_italic ||
       memcmp(&mdtext->spacing, &mdtext->laid_spacing,
              sizeof(mdtext->spacing)) != 0)
   {
@@ -239,6 +243,7 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
     mdtext->laid_wrap    = wrap_width;
     mdtext->laid_font    = mdtext->font;
     mdtext->laid_bold    = mdtext->bold;
+    mdtext->laid_italic  = mdtext->italic;
     mdtext->laid_spacing = mdtext->spacing;
     relaid               = 1;
   }

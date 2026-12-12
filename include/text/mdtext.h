@@ -5,9 +5,9 @@
  *
  * A block of text, plain or Markdown, wrapped to a width and drawn in a
  * bitmap font. Markdown is reduced to plain text plus styled spans by
- * mdspans_parse. Each span is drawn in a fixed tint, and bold spans in the
- * bold face where there is one. Lines break at each newline as well as
- * wrapping at spaces.
+ * mdspans_parse. Each span is drawn in a fixed tint, bold spans in the bold
+ * face and italic spans in the italic face, where there is one. Lines break
+ * at each newline as well as wrapping at spaces.
  *
  * The caller owns the fonts and sets the public fields directly. The layout
  * is cached and redone only when the text, a font, the spacing, the
@@ -47,6 +47,7 @@ typedef struct mdtext
   /* set by the caller; changes take effect at the next mdtext_layout */
   bmfont_t        *font;    /* regular face, borrowed */
   bmfont_t        *bold;    /* bold face, borrowed, or NULL */
+  bmfont_t        *italic;  /* italic face, borrowed, or NULL */
   bmfont_spacing_t spacing;
   mdtext_align_t   align;
   int              leading; /* pixels between lines */
@@ -64,6 +65,7 @@ typedef struct mdtext
   int              laid_wrap;
   bmfont_t        *laid_font;
   bmfont_t        *laid_bold;
+  bmfont_t        *laid_italic;
   bmfont_spacing_t laid_spacing;
   mdtext_align_t   laid_align;
 }

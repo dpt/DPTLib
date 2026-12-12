@@ -36,6 +36,7 @@ result_t mdtext_test(const char *resources)
   static const char md[]    = "# Head\n\nSome **bold** words that wrap "
                               "over several lines at this width.";
   static const char unbroken[] = "abcdefghijklmnopqrstuvwxyz";
+  static const char italic[]   = "*wide*";
 
   result_t      rc;
   char          dir[DPTLIB_MAXPATH];
@@ -107,6 +108,15 @@ result_t mdtext_test(const char *resources)
       !mdtext_find_caret(&mdtext, POINT(W, 0), &index) ||
       !mdtext_caret_pos(&mdtext, index, &caret) || caret.y >= lh)
     goto exit;
+
+  /* an italic span is measured in the italic face: bold stands in for one */
+  mdtext.italic = bold;
+  if (mdtext_set(&mdtext, italic, (int) strlen(italic), 1) != result_OK ||
+      mdtext_layout(&mdtext, W) != result_OK ||
+      !mdtext_caret_pos(&mdtext, 4, &caret) ||
+      caret.x != (int) bmfont_caret_x(bold, "wide", 4, NULL))
+    goto exit;
+  mdtext.italic = NULL;
 
   /* Markdown: markers stripped, spans found, long lines wrapped */
   if (mdtext_set(&mdtext, md, (int) strlen(md), 1) != result_OK ||
