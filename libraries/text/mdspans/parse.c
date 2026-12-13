@@ -64,7 +64,7 @@ static int header_prefix(const char **p, const char *end)
   return 1;
 }
 
-/* *p is at "**", "*", "_" or "`": if it closes on the same line, append the
+/* *p is at "***", "**", "*", "_" or "`": if it closes on the same line, append the
  * run's text, add its span if "styled", step past the closing marker and
  * return non-zero. Else leave *p unchanged and return zero. */
 static int emphasis(const char   **p,
@@ -80,7 +80,13 @@ static int emphasis(const char   **p,
   int             runlen;
 
   start = *p;
-  if (start + 1 < end && start[0] == '*' && start[1] == '*')
+  if (start + 2 < end && start[0] == '*' && start[1] == '*' &&
+      start[2] == '*')
+  {
+    markerlen = 3;
+    style     = mdspans_BOLD_ITALIC;
+  }
+  else if (start + 1 < end && start[0] == '*' && start[1] == '*')
   {
     markerlen = 2;
     style     = mdspans_BOLD;

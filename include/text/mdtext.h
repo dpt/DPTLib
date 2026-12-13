@@ -5,8 +5,8 @@
  *
  * A block of text, plain or Markdown, wrapped to a width and drawn in a
  * bitmap font. Markdown is reduced to plain text plus styled spans by
- * mdspans_parse. Each span is drawn in a fixed tint, bold spans in the bold
- * face and italic spans in the italic face, where there is one. Lines break
+ * mdspans_parse. Each span is drawn in a fixed tint, bold, italic and bold
+ * italic spans in their own face, where there is one. Lines break
  * at each newline as well as wrapping at spaces.
  *
  * The caller owns the fonts and sets the public fields directly. The layout
@@ -45,14 +45,16 @@ mdtext_align_t;
 typedef struct mdtext
 {
   /* set by the caller; changes take effect at the next mdtext_layout */
-  bmfont_t        *font;    /* regular face, borrowed */
-  bmfont_t        *bold;    /* bold face, borrowed, or NULL */
-  bmfont_t        *italic;  /* italic face, borrowed, or NULL */
+  bmfont_t        *font;        /* regular face, borrowed */
+  bmfont_t        *bold;        /* bold face, borrowed, or NULL */
+  bmfont_t        *italic;      /* italic face, borrowed, or NULL */
+  bmfont_t        *bold_italic; /* bold italic face, borrowed, or NULL */
   bmfont_spacing_t spacing;
   mdtext_align_t   align;
-  int              leading; /* pixels between lines */
-  const alloc_t   *alloc;   /* or NULL for the default; set before the
-                               first mdtext_set and keep until mdtext_free */
+  int              leading;     /* pixels between lines */
+  const alloc_t   *alloc;       /* or NULL for the default; set before the
+                                   first mdtext_set and keep until
+                                   mdtext_free */
 
   /* private */
   char            *text;
@@ -66,6 +68,7 @@ typedef struct mdtext
   bmfont_t        *laid_font;
   bmfont_t        *laid_bold;
   bmfont_t        *laid_italic;
+  bmfont_t        *laid_bold_italic;
   bmfont_spacing_t laid_spacing;
   mdtext_align_t   laid_align;
 }

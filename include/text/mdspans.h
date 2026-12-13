@@ -7,10 +7,10 @@
  * styled runs lie in the result.
  *
  * ATX headers ("#" to "######" then a space, at a line start) style their
- * whole line. Elsewhere "**bold**", "*italic*", "_italic_" and "`code`"
- * style their contents. Inline markers must close on the line they open on,
- * else they are kept as literal text; within a header they are stripped but
- * not styled.
+ * whole line. Elsewhere "***bold italic***", "**bold**", "*italic*",
+ * "_italic_" and "`code`" style their contents. Inline markers must close on
+ * the line they open on, else they are kept as literal text; within a header
+ * they are stripped but not styled.
  *
  * Nothing else (lists, links, nesting) is interpreted.
  */
@@ -34,7 +34,8 @@ typedef enum mdspans_style
   mdspans_HEADER,
   mdspans_BOLD,
   mdspans_ITALIC,
-  mdspans_CODE
+  mdspans_CODE,
+  mdspans_BOLD_ITALIC
 }
 mdspans_style_t;
 

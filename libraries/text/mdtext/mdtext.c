@@ -17,15 +17,17 @@ static colour_t mdtext_span_colour(mdspans_style_t style)
 {
   switch (style)
   {
-  case mdspans_HEADER: return colour_rgb(0x20, 0x60, 0xd0);
-  case mdspans_BOLD:   return colour_rgb(0xd0, 0x20, 0x20);
-  case mdspans_ITALIC: return colour_rgb(0x20, 0x90, 0x40);
-  default:             return colour_rgb(0x90, 0x40, 0xc0);
+  case mdspans_HEADER:      return colour_rgb(0x20, 0x60, 0xd0);
+  case mdspans_BOLD:        return colour_rgb(0xd0, 0x20, 0x20);
+  case mdspans_ITALIC:      return colour_rgb(0x20, 0x90, 0x40);
+  case mdspans_BOLD_ITALIC: return colour_rgb(0xd0, 0x70, 0x20);
+  default:                  return colour_rgb(0x90, 0x40, 0xc0);
   }
 }
 
-/* the face a run is drawn in: a bold or italic span's in the bold or italic
- * face where there is one, everything else in the regular face */
+/* the face a run is drawn in: a bold, italic or bold italic span's in its
+ * own face where there is one, everything else in the regular face. A bold
+ * italic span with no bold italic face falls back to italic, then bold. */
 static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
                                  const mdspan_t *span)
 {
@@ -33,6 +35,15 @@ static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
     return mdtext->bold;
   if (span != NULL && span->style == mdspans_ITALIC && mdtext->italic != NULL)
     return mdtext->italic;
+  if (span != NULL && span->style == mdspans_BOLD_ITALIC)
+  {
+    if (mdtext->bold_italic != NULL)
+      return mdtext->bold_italic;
+    if (mdtext->italic != NULL)
+      return mdtext->italic;
+    if (mdtext->bold != NULL)
+      return mdtext->bold;
+  }
   return mdtext->font;
 }
 
@@ -219,6 +230,7 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
   if (mdtext->lines == NULL || wrap_width != mdtext->laid_wrap ||
       mdtext->font != mdtext->laid_font || mdtext->bold != mdtext->laid_bold ||
       mdtext->italic != mdtext->laid_italic ||
+      mdtext->bold_italic != mdtext->laid_bold_italic ||
       memcmp(&mdtext->spacing, &mdtext->laid_spacing,
              sizeof(mdtext->spacing)) != 0)
   {
@@ -240,12 +252,13 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
     mdtext->dx     = dx;
     mdtext->nlines = mdtext_layout_lines(mdtext, wrap_width, lines, (int) max);
 
-    mdtext->laid_wrap    = wrap_width;
-    mdtext->laid_font    = mdtext->font;
-    mdtext->laid_bold    = mdtext->bold;
-    mdtext->laid_italic  = mdtext->italic;
-    mdtext->laid_spacing = mdtext->spacing;
-    relaid               = 1;
+    mdtext->laid_wrap        = wrap_width;
+    mdtext->laid_font        = mdtext->font;
+    mdtext->laid_bold        = mdtext->bold;
+    mdtext->laid_italic      = mdtext->italic;
+    mdtext->laid_bold_italic = mdtext->bold_italic;
+    mdtext->laid_spacing     = mdtext->spacing;
+    relaid                   = 1;
   }
 
   if (!relaid && mdtext->align == mdtext->laid_align)
