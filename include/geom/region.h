@@ -101,6 +101,27 @@ result_t region_from_flood(const alloc_t      *alloc,
                            region_t          **out);
 
 /**
+ * Creates the region of the bytes in a block of one-byte-per-pixel values
+ * (an 8bpp mask, say) that are at least `threshold`.
+ *
+ * \param[in]  alloc     Allocator for the region and working memory, or
+ *                       NULL.
+ * \param[in]  base      The first row's bytes.
+ * \param[in]  rowbytes  Bytes from one row to the next.
+ * \param[in]  size      Width and height in pixels.
+ * \param[in]  threshold The least value a pixel in the region has.
+ * \param[out] out       The new region, or NULL if no pixel reaches
+ *                       `threshold`.
+ * \return result_OK or result_OOM.
+ */
+result_t region_from_threshold(const alloc_t       *alloc,
+                               const unsigned char *base,
+                               int                  rowbytes,
+                               size2d_t             size,
+                               int                  threshold,
+                               region_t           **out);
+
+/**
  * Creates the complement of a region within a box: the pixels of the box
  * which are not in the region.
  *

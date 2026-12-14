@@ -345,6 +345,40 @@ static result_t test_flood(void)
   return ok ? result_TEST_PASSED : result_TEST_FAILED;
 }
 
+static result_t test_threshold(void)
+{
+  unsigned char mask[H][W + 3]; /* rows padded past the width */
+  region_t     *r;
+  box_t         bb;
+  int           ok;
+  int           x, y;
+
+  /* a ramp across each row, with a stray bright pixel in the padding */
+  for (y = 0; y < H; y++)
+    for (x = 0; x < W + 3; x++)
+      mask[y][x] = x < W ? (unsigned char) (x * 255 / (W - 1)) : 255;
+  mask[3][0] = 255; /* a lone pixel at the left edge */
+
+  ok = region_from_threshold(NULL, &mask[0][0], W + 3, SIZE2D(W, H), 128,
+                             &r) == result_OK && r != NULL;
+  if (ok)
+  {
+    bb = region_bounds(r);
+    for (y = 0; ok && y < H; y++)
+      for (x = 0; ok && x < W; x++)
+        ok = !region_contains(r, x, y) == !(mask[y][x] >= 128);
+    ok = ok && bb.x0 == 0 && bb.x1 == W && bb.y0 == 0 && bb.y1 == H;
+  }
+  region_destroy(r);
+
+  /* nothing reaches it */
+  r  = (region_t *) 1;
+  ok = ok && region_from_threshold(NULL, &mask[0][0], W + 3, SIZE2D(W, H),
+                                   256, &r) == result_OK && r == NULL;
+
+  return ok ? result_TEST_PASSED : result_TEST_FAILED;
+}
+
 static result_t test_invert(void)
 {
   static const box_t b = { 4, 4, 20, 15 };
@@ -496,6 +530,7 @@ result_t region_test(const char *resources)
     test_outline,
     test_flood,
     test_combine,
+    test_threshold,
     test_invert,
     test_translate,
     test_orient
