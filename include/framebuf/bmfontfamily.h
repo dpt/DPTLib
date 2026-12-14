@@ -10,11 +10,11 @@
  * selection queries are cheap. Load the chosen face's path with
  * bmfontcache_acquire().
  *
- * A style name is an optional weight (Thin, Light, Regular, Medium, Bold or
- * Black) followed by an optional "Italic", with an optional '-' between the
- * two. A name with no recognised weight counts as Regular. Size is not an
- * axis: a sized cut of a design is a separate family, e.g. "DPT-Digits" and
- * "DPT-DigitsLg".
+ * A style name is an optional weight (a CSS font-weight name such as Light,
+ * Regular, SemiBold, Bold or Heavy: see bmfontfamily_weight_t) followed by
+ * an optional "Italic", with an optional '-' between the two. A name with no
+ * recognised weight counts as Regular. Size is not an axis: a sized cut of a
+ * design is a separate family, e.g. "DPT-Digits" and "DPT-DigitsLg".
  */
 
 #ifndef DPTLIB_BMFONTFAMILY_H
@@ -25,15 +25,20 @@
 #include "base/result.h"
 #include "utils/alloc.h"
 
-/** Font weight, lightest first. Order is significant. */
+/** Font weight, lightest first, after the CSS font-weight names. Order is
+ * significant. */
 typedef enum bmfontfamily_weight
 {
-  bmfontfamily_WEIGHT_THIN,
-  bmfontfamily_WEIGHT_LIGHT,
-  bmfontfamily_WEIGHT_REGULAR,
-  bmfontfamily_WEIGHT_MEDIUM,
-  bmfontfamily_WEIGHT_BOLD,
-  bmfontfamily_WEIGHT_BLACK
+  bmfontfamily_WEIGHT_THIN,        /**< 100: Thin, Hairline */
+  bmfontfamily_WEIGHT_EXTRA_LIGHT, /**< 200: ExtraLight, UltraLight */
+  bmfontfamily_WEIGHT_LIGHT,       /**< 300: Light */
+  bmfontfamily_WEIGHT_REGULAR,     /**< 400: Regular, Normal */
+  bmfontfamily_WEIGHT_MEDIUM,      /**< 500: Medium */
+  bmfontfamily_WEIGHT_SEMI_BOLD,   /**< 600: SemiBold, DemiBold */
+  bmfontfamily_WEIGHT_BOLD,        /**< 700: Bold */
+  bmfontfamily_WEIGHT_EXTRA_BOLD,  /**< 800: ExtraBold, UltraBold */
+  bmfontfamily_WEIGHT_BLACK,       /**< 900: Black, Heavy */
+  bmfontfamily_WEIGHT_EXTRA_BLACK  /**< 950: ExtraBlack, UltraBlack */
 }
 bmfontfamily_weight_t;
 
@@ -108,6 +113,30 @@ result_t bmfontfamily_label_path(const char *dir,
                                  const char *label,
                                  char       *path,
                                  size_t      cap);
+
+/**
+ * Read the weight and slant from a style name such as "Bold-Italic".
+ *
+ * A style name is an optional weight then an optional "Italic". The weight
+ * takes any name listed against bmfontfamily_weight_t; a '-' inside it is
+ * ignored, so "Extra-Bold" matches too. A name with no recognised weight
+ * counts as Regular.
+ *
+ * \param[in]  style   Style name, e.g. "SemiBold-Italic".
+ * \param[out] weight  Receives the weight.
+ * \param[out] slant   Receives the slant.
+ */
+void bmfontfamily_parse_style(const char            *style,
+                              bmfontfamily_weight_t *weight,
+                              bmfontfamily_slant_t  *slant);
+
+/**
+ * Compare two style names for sorting: by weight, then slant (upright
+ * first), then by name.
+ *
+ * \return Negative, zero or positive, as for strcmp().
+ */
+int bmfontfamily_style_cmp(const char *a, const char *b);
 
 /**
  * Destroy a family and every face it owns.

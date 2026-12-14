@@ -231,6 +231,43 @@ static result_t test_split_label(const char *resources)
   return result_TEST_PASSED;
 }
 
+static result_t test_style_order(const char *resources)
+{
+  static const char *const sorted[] =
+  {
+    "Thin", "Hairline-Italic", "ExtraLight", "Light", "Light-Italic",
+    "Regular", "Italic", "Medium", "Semi-Bold", "Bold", "Bold-Italic",
+    "BoldItalic", "ExtraBold", "Heavy", "Heavy-Italic", "UltraBlack"
+  };
+
+  bmfontfamily_weight_t weight;
+  bmfontfamily_slant_t  slant;
+  int                   i;
+
+  (void) resources;
+
+  for (i = 1; i < (int) NELEMS(sorted); i++)
+  {
+    if (bmfontfamily_style_cmp(sorted[i - 1], sorted[i]) >= 0 ||
+        bmfontfamily_style_cmp(sorted[i], sorted[i - 1]) <= 0)
+    {
+      printf("bmfontfamily_style_cmp: \"%s\" not before \"%s\"\n",
+             sorted[i - 1], sorted[i]);
+      return result_TEST_FAILED;
+    }
+  }
+
+  bmfontfamily_parse_style("Demi-Bold-Italic", &weight, &slant);
+  if (weight != bmfontfamily_WEIGHT_SEMI_BOLD ||
+      slant != bmfontfamily_SLANT_ITALIC)
+  {
+    printf("bmfontfamily_parse_style: Demi-Bold-Italic misread\n");
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+}
+
 result_t bmfontfamily_test(const char *resources)
 {
   static result_t (*const tests[])(const char *) =
@@ -239,7 +276,8 @@ result_t bmfontfamily_test(const char *resources)
     test_selection,
     test_real_family,
     test_errors,
-    test_split_label
+    test_split_label,
+    test_style_order
   };
 
   result_t rc;

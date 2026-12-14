@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "base/result.h"
+#include "base/utils.h"
 #include "framebuf/bmfontfamily.h"
 #include "io/dirscan.h"
 #include "io/path.h"
@@ -39,12 +40,26 @@ scan_ctx_t;
 
 /* ----------------------------------------------------------------------- */
 
-/* Set *weight and *slant from a style name: an optional weight word then an
- * optional "Italic", with an optional '-' between ("Bold-Italic"). Anything
- * unrecognised counts as Regular. */
-static void parse_style(const char            *style,
-                        bmfontfamily_weight_t *weight,
-                        bmfontfamily_slant_t  *slant)
+/* True if the first len chars of style spell name, skipping any '-' in
+ * style ("Extra-Bold" matches "ExtraBold"). */
+static int weight_matches(const char *style, size_t len, const char *name)
+{
+  size_t i;
+
+  for (i = 0; i < len; i++)
+  {
+    if (style[i] == '-')
+      continue;
+    if (style[i] != *name++)
+      return 0;
+  }
+
+  return *name == '\0';
+}
+
+void bmfontfamily_parse_style(const char            *style,
+                              bmfontfamily_weight_t *weight,
+                              bmfontfamily_slant_t  *slant)
 {
   static const struct
   {
@@ -53,18 +68,29 @@ static void parse_style(const char            *style,
   }
   weights[] =
   {
-    { "Thin",    bmfontfamily_WEIGHT_THIN    },
-    { "Light",   bmfontfamily_WEIGHT_LIGHT   },
-    { "Regular", bmfontfamily_WEIGHT_REGULAR },
-    { "Medium",  bmfontfamily_WEIGHT_MEDIUM  },
-    { "Bold",    bmfontfamily_WEIGHT_BOLD    },
-    { "Black",   bmfontfamily_WEIGHT_BLACK   }
+    { "Thin",       bmfontfamily_WEIGHT_THIN        },
+    { "Hairline",   bmfontfamily_WEIGHT_THIN        },
+    { "ExtraLight", bmfontfamily_WEIGHT_EXTRA_LIGHT },
+    { "UltraLight", bmfontfamily_WEIGHT_EXTRA_LIGHT },
+    { "Light",      bmfontfamily_WEIGHT_LIGHT       },
+    { "Regular",    bmfontfamily_WEIGHT_REGULAR     },
+    { "Normal",     bmfontfamily_WEIGHT_REGULAR     },
+    { "Medium",     bmfontfamily_WEIGHT_MEDIUM      },
+    { "SemiBold",   bmfontfamily_WEIGHT_SEMI_BOLD   },
+    { "DemiBold",   bmfontfamily_WEIGHT_SEMI_BOLD   },
+    { "Bold",       bmfontfamily_WEIGHT_BOLD        },
+    { "ExtraBold",  bmfontfamily_WEIGHT_EXTRA_BOLD  },
+    { "UltraBold",  bmfontfamily_WEIGHT_EXTRA_BOLD  },
+    { "Black",      bmfontfamily_WEIGHT_BLACK       },
+    { "Heavy",      bmfontfamily_WEIGHT_BLACK       },
+    { "ExtraBlack", bmfontfamily_WEIGHT_EXTRA_BLACK },
+    { "UltraBlack", bmfontfamily_WEIGHT_EXTRA_BLACK }
   };
   static const char italic[] = "Italic";
 
   size_t len;
   size_t italic_len;
-  size_t i;
+  int    i;
 
   len        = strlen(style);
   italic_len = sizeof(italic) - 1;
@@ -79,15 +105,32 @@ static void parse_style(const char            *style,
   }
 
   *weight = bmfontfamily_WEIGHT_REGULAR;
-  for (i = 0; i < sizeof(weights) / sizeof(weights[0]); i++)
+  for (i = 0; i < NELEMS(weights); i++)
   {
-    if (strlen(weights[i].name) == len &&
-        strncmp(style, weights[i].name, len) == 0)
+    if (weight_matches(style, len, weights[i].name))
     {
       *weight = weights[i].weight;
       break;
     }
   }
+}
+
+int bmfontfamily_style_cmp(const char *a, const char *b)
+{
+  bmfontfamily_weight_t wa;
+  bmfontfamily_weight_t wb;
+  bmfontfamily_slant_t  sa;
+  bmfontfamily_slant_t  sb;
+
+  bmfontfamily_parse_style(a, &wa, &sa);
+  bmfontfamily_parse_style(b, &wb, &sb);
+
+  if (wa != wb)
+    return (int) wa - (int) wb;
+  if (sa != sb)
+    return (int) sa - (int) sb;
+
+  return strcmp(a, b);
 }
 
 static char *dup_string(const alloc_t *alloc, const char *s)
@@ -149,7 +192,7 @@ static result_t scan_entry(const char *leaf, void *opaque)
     return result_OOM;
   }
 
-  parse_style(style, &face->weight, &face->slant);
+  bmfontfamily_parse_style(style, &face->weight, &face->slant);
   family->nfaces++;
 
   return result_OK;
