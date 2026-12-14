@@ -530,6 +530,121 @@ static void convolve_row(const convolve_lut_t *lut,
 
 /* ----------------------------------------------------------------------- */
 
+/* As convolve_row, for one channel of y8 bytes. "srcstride" and "dststride"
+ * count bytes.
+ * ponytail: always the general N-stage loop; unroll as the 888 code does if
+ * mask feathering gets slow */
+static void convolve_y8_row(const convolve_lut_t *lut,
+                            const unsigned char  *src,
+                            unsigned char        *dst,
+                            int                   len,
+                            int                   srcstride,
+                            int                   dststride,
+                            unsigned char        *buf)
+{
+  int                  padlen;
+  const unsigned char *p1;
+  unsigned char       *p2;
+  int                  x;
+  int                  stages;
+  const unsigned char *ip;
+  int                  i, j;
+  uint64_t             fwd[MAXLUTS];
+  uint64_t             rev[MAXLUTS];
+  int                  val;
+
+  padlen = 3 * lut->stages - 1;
+  p1 = src;
+  p2 = buf;
+  for (x = 0; x < padlen; x++)
+    *p2++ = *p1;
+  for (x = 0; x < len; x++)
+  {
+    *p2++ = *p1;
+    p1 += srcstride;
+  }
+  p1 -= srcstride;
+  for (x = 0; x < padlen; x++)
+    *p2++ = *p1;
+
+  stages = lut->stages;
+  ip     = buf + padlen; /* ip[0] is centre pixel */
+
+  for (i = 0; i < stages; i++)
+  {
+    j      = -3 * i - 2;
+    fwd[i] = (lut->lut[i][ip[j]] >> 16) + lut->lut[i][ip[j + 1]];
+    j      = 3 * i;
+    rev[i] = (lut->lut[i][ip[j]] << 16) + lut->lut[i][ip[j + 1]];
+  }
+
+  for (x = 0; x < len; x++)
+  {
+    val = 0;
+    for (i = 0; i < stages; i++)
+    {
+      fwd[i] = (fwd[i] >> 16) + lut->lut[i][ip[-3 * i]];
+      rev[i] = (rev[i] << 16) + lut->lut[i][ip[3 * i + 2]];
+      val   += (int) ((fwd[i] & MASK) + ((rev[i] >> 32) & MASK));
+    }
+
+    val  = (val - lut->bias + SCALE / 2) >> 8;
+    *dst = (unsigned char) CLAMP(val, 0, 255);
+
+    ip++;
+    dst += dststride;
+  }
+}
+
+/* effects__convolve for y8 bitmaps. */
+static result_t convolve_y8(const alloc_t        *alloc,
+                            const convolve_lut_t *lut,
+                            const bitmap_t       *src,
+                            bitmap_t             *dst)
+{
+  int            width, height;
+  unsigned char *row;
+  unsigned char *col;
+  int            x, y;
+
+  width  = src->size.w;
+  height = src->size.h;
+
+  if (src->base == NULL || dst == NULL || dst->base == NULL ||
+      dst->format != pixelfmt_y8 ||
+      dst->size.w != width || dst->size.h != height ||
+      width < 0 || height < 0 ||
+      src->rowbytes < width || dst->rowbytes < width)
+    return result_BAD_ARG;
+
+  if (width == 0 || height == 0)
+    return result_OK;
+
+  row = alloc->malloc((size_t) MAX(width, height) +
+                      (3 * lut->stages - 1) * 2);
+  if (row == NULL)
+    return result_OOM;
+
+  for (y = 0; y < height; y++) /* src -> dst */
+    convolve_y8_row(lut,
+                    (const unsigned char *) src->base + y * src->rowbytes,
+                    (unsigned char *) dst->base + y * dst->rowbytes,
+                    width, 1, 1, row);
+
+  for (x = 0; x < width; x++) /* dst -> dst */
+  {
+    col = (unsigned char *) dst->base + x;
+    convolve_y8_row(lut, col, col, height, dst->rowbytes, dst->rowbytes,
+                    row);
+  }
+
+  alloc->free(row);
+
+  return result_OK;
+}
+
+/* ----------------------------------------------------------------------- */
+
 result_t effects__convolve(const alloc_t        *alloc,
                            const convolve_lut_t *lut,
                            const bitmap_t       *src,
@@ -544,6 +659,9 @@ result_t effects__convolve(const alloc_t        *alloc,
   unsigned int     amask;
   int              dststride;
   int              x, y;
+
+  if (src != NULL && src->format == pixelfmt_y8)
+    return convolve_y8(alloc, lut, src, dst);
 
   rc = effects__check(src, dst, &layout);
   if (rc != result_OK)

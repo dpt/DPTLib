@@ -51,7 +51,8 @@ effects_blur_method_t;
 /**
  * Blur a bitmap with a separable kernel.
  *
- * Edge pixels are replicated outwards.
+ * Edge pixels are replicated outwards. Besides the 32bpp formats, this
+ * accepts \ref pixelfmt_y8 bitmaps (e.g. masks to feather).
  *
  * \param[in]  alloc  Allocator for working memory, or NULL.
  * \param[in]  src    Source bitmap.

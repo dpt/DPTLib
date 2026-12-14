@@ -118,6 +118,61 @@ static result_t test_blur(void)
   return result_TEST_PASSED;
 }
 
+/* A y8 blur gives exactly the per-channel result of a 32bpp blur. */
+static result_t test_blur_y8(void)
+{
+  static const int amounts[] = { 2, 6, 9, 20, 48 }; /* 1, 2, 3, 7+ stages */
+
+  size2d_t         size = { W, H };
+  bitmap_t         src, dst, ysrc, ydst;
+  unsigned int     a[STRIDE * H], b[STRIDE * H];
+  unsigned char    ya[STRIDE * H], yb[STRIDE * H];
+  int              i;
+  int              x, y;
+  unsigned int     v;
+
+  if (make(&src, a, pixelfmt_rgba8888) != result_OK ||
+      make(&dst, b, pixelfmt_rgba8888) != result_OK ||
+      bitmap_init(NULL, &ysrc, size, pixelfmt_y8, STRIDE, NULL, ya) !=
+      result_OK ||
+      bitmap_init(NULL, &ydst, size, pixelfmt_y8, STRIDE, NULL, yb) !=
+      result_OK)
+    FAIL("bad bitmap");
+
+  for (i = 0; i < STRIDE * H; i++)
+  {
+    v     = (unsigned int) (i * 97 + (i % 5) * 31) & 0xFF;
+    ya[i] = (unsigned char) v;
+    a[i]  = PIXELFMT_MAKE_RGBA8888(v, v, v, 255);
+  }
+
+  for (i = 0; i < 5; i++)
+  {
+    if (effects_blur_apply(NULL, &src, &dst, effects_blur_GAUSSIAN,
+                           amounts[i]) != result_OK ||
+        effects_blur_apply(NULL, &ysrc, &ydst, effects_blur_GAUSSIAN,
+                           amounts[i]) != result_OK)
+      FAIL("y8 blur failed");
+
+    for (y = 0; y < H; y++)
+    {
+      for (x = 0; x < W; x++)
+      {
+        if (yb[y * STRIDE + x] != channel(b[y * STRIDE + x], 0))
+          FAIL("amount %d: y8 blur differs at %d,%d: %d vs %d", amounts[i],
+               x, y, yb[y * STRIDE + x], channel(b[y * STRIDE + x], 0));
+      }
+    }
+  }
+
+  /* mixed formats are refused */
+  if (effects_blur_apply(NULL, &ysrc, &dst, effects_blur_BOX, 3) !=
+      result_BAD_ARG)
+    FAIL("y8 to rgba blur accepted");
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_sharpen(void)
 {
   bitmap_t     src, dst;
@@ -471,6 +526,7 @@ result_t effects_test(const char *resources)
   (void) resources;
 
   if (test_blur() != result_TEST_PASSED ||
+      test_blur_y8() != result_TEST_PASSED ||
       test_sharpen() != result_TEST_PASSED ||
       test_blend() != result_TEST_PASSED ||
       test_grey_clear() != result_TEST_PASSED ||
