@@ -121,6 +121,25 @@ result_t effects_blend_extrapolate(const bitmap_t *a,
                                    int             alpha);
 
 /**
+ * Blend two bitmaps by a mask, pixel by pixel.
+ *
+ * Each destination byte is `a` + (`b` - `a`) * m / 255, where m is the
+ * mask's byte for that pixel: a mask byte of 0 yields `a` and 255 yields
+ * `b`. `dst` may be `a` or `b`.
+ *
+ * \param[in]  a    First bitmap.
+ * \param[in]  b    Second bitmap.
+ * \param[in]  mask A \ref pixelfmt_y8 bitmap the size of `a`.
+ * \param[out] dst  Destination bitmap.
+ * \return \ref result_OK on success, \ref result_BAD_ARG for unsuitable
+ *         bitmaps.
+ */
+result_t effects_blend_mask(const bitmap_t *a,
+                            const bitmap_t *b,
+                            const bitmap_t *mask,
+                            bitmap_t       *dst);
+
+/**
  * Fill the colour channels with a single colour, keeping each pixel's alpha.
  *
  * \param[in]  src    Source bitmap, supplies the alpha bytes.

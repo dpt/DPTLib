@@ -205,8 +205,10 @@ static result_t test_sharpen(void)
 
 static result_t test_blend(void)
 {
-  bitmap_t     a, b, dst;
-  unsigned int pa[STRIDE * H], pb[STRIDE * H], pd[STRIDE * H];
+  bitmap_t      a, b, dst;
+  unsigned int  pa[STRIDE * H], pb[STRIDE * H], pd[STRIDE * H];
+  unsigned char pm[STRIDE * H];
+  bitmap_t      m;
 
   if (make(&a, pa, pixelfmt_rgba8888) != result_OK ||
       make(&b, pb, pixelfmt_rgba8888) != result_OK ||
@@ -238,6 +240,21 @@ static result_t test_blend(void)
   if (channel(pd[0], 0) != 255 || channel(pd[0], 8) != 0 ||
       channel(pd[0], 16) != 255 || channel(pd[0], 24) != 255)
     FAIL("extrapolate 384 gave %08x", pd[0]);
+
+  /* a mask of 0, 255 and 128 across the first row */
+  memset(pm, 0, sizeof(pm));
+  pm[1] = 255;
+  pm[2] = 128;
+  if (bitmap_init(NULL, &m, SIZE2D(W, H), pixelfmt_y8, STRIDE, NULL, pm) !=
+      result_OK)
+    FAIL("bad mask");
+  if (effects_blend_mask(&a, &b, &m, &dst) != result_OK)
+    FAIL("blend_mask failed");
+  if (pd[0] != pa[0] || pd[1] != pb[1])
+    FAIL("blend_mask ends gave %08x %08x", pd[0], pd[1]);
+  if (channel(pd[2], 0) != 100 || channel(pd[2], 8) != 50 ||
+      channel(pd[2], 16) != 255 || channel(pd[2], 24) != 128)
+    FAIL("blend_mask 128 gave %08x", pd[2]);
 
   return result_TEST_PASSED;
 }
