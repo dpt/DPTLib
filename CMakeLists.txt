@@ -94,6 +94,7 @@ set(PUBLIC_HEADERS
     include/framebuf/dither.h
     include/framebuf/effects.h
     include/framebuf/octree.h
+    include/framebuf/paint.h
     include/framebuf/palettes.h
     include/framebuf/pattern.h
     include/framebuf/tonemap.h
@@ -309,6 +310,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/effects/sharpen.c
     libraries/framebuf/effects/tonemap.c
     libraries/framebuf/octree/octree.c
+    libraries/framebuf/paint/paint.c
     libraries/framebuf/palettes/palettes.c
     libraries/framebuf/pattern/pattern.c
     libraries/framebuf/tonemap/plot.c
@@ -721,6 +723,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/framebuf/dither/test/dither-test.c
         libraries/framebuf/effects/test/effects-test.c
         libraries/framebuf/octree/test/octree-test.c
+        libraries/framebuf/paint/test/paint-test.c
         libraries/framebuf/palettes/test/palettes-test.c
         libraries/framebuf/pattern/test/pattern-test.c
         libraries/framebuf/pixelmap/test/pixelmap-test.c

@@ -141,8 +141,8 @@ result_t bitmap_fill_pattern(bitmap_t        *bm,
  * Pixels match only if exactly equal. Nothing is drawn if `seed` is off the
  * bitmap or already `colour`.
  *
- * Supported for unpaletted 32bpp formats only; other formats return \ref
- * result_NOT_SUPPORTED.
+ * Supported for unpaletted 32bpp formats and \ref pixelfmt_y8 only; other
+ * formats return \ref result_NOT_SUPPORTED.
  *
  * \param[in]  alloc  Allocator for the fill's work stack, or NULL.
  * \param[in]  bm     Bitmap to fill.
