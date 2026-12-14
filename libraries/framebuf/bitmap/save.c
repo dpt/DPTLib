@@ -68,6 +68,10 @@ result_t bitmap_save_png(const alloc_t *volatile alloc,
     paletted = 1;
     bitdepth = 1 << pixelfmt_log2bpp(bm->format);
     break;
+  case pixelfmt_y8:
+    fmt     = PNG_COLOR_TYPE_GRAY;
+    bytespp = 1;
+    break;
   default:
     return result_NOT_SUPPORTED;
   }
@@ -90,7 +94,7 @@ result_t bitmap_save_png(const alloc_t *volatile alloc,
   case pixelfmt_argb8888:
     shr = 8;  shg = 16; shb = 24; sha = 0;
     break;
-  default: /* paletted */
+  default: /* paletted or y8 */
     shr = shg = shb = sha = 0;
     break;
   }
@@ -182,8 +186,9 @@ result_t bitmap_save_png(const alloc_t *volatile alloc,
     goto cleanup;
   }
 
-  if (paletted)
+  if (paletted || bm->format == pixelfmt_y8)
   {
+    /* indices and greys go out as stored, a byte (or less) a pixel */
     const unsigned char *srcrow = bm->base;
 
     /* p1, p2 and p4 pack the leftmost pixel in the low bits, PNG wants it

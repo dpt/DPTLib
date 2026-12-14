@@ -15,6 +15,7 @@
 #include "framebuf/span-rgbx5551.h"
 #include "framebuf/span-rgbx8888.h"
 #include "framebuf/span-xbgr8888.h"
+#include "framebuf/span-y8.h"
 
 /* FIXME: Register these spans at runtime to avoid linking all referenced
  * spans into the binary. */
@@ -30,6 +31,7 @@ static const span_t *spans[] =
   &span_rgbx5551,
   &span_rgbx8888,
   &span_xbgr8888,
+  &span_y8,
 };
 
 static const int nspans = NELEMS(spans);

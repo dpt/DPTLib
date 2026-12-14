@@ -185,15 +185,17 @@ result_t bitmap_load_png(const alloc_t *alloc,
  * Load a PNG image as \ref bitmap_load_png, then expand a paletted result
  * (palette-type or greyscale PNG) to the deep format `fmt`, freeing its
  * pixels and palette. Palette alpha is carried across only when `fmt` has an
- * alpha channel. RGB PNGs are left as `rgbx8888` / `rgba8888`. On failure
- * nothing is left allocated.
+ * alpha channel. RGB PNGs are left as `rgbx8888` / `rgba8888`. When `fmt` is
+ * \ref pixelfmt_y8 every image, paletted or not, becomes its luma (see \ref
+ * colour_get_luma) and alpha is dropped. On failure nothing is left
+ * allocated.
  *
  * \param[in] alloc    Allocator for the pixels and palette, or NULL.
  * \param[in] bm       Bitmap to load the image into.
  * \param[in] filename Filename of the image to load.
  * \param[in] fmt      Deep format to expand a paletted image to, one that
  *                     \ref bitmap_convert accepts from each paletted format
- *                     (e.g. `rgbx8888`, `rgba8888` or `bgrx8888`).
+ *                     (e.g. `rgbx8888`, `rgba8888` or `bgrx8888`), or `y8`.
  * \return \ref result_OK on success, or appropriate result code otherwise.
  */
 result_t bitmap_load_png_deep(const alloc_t *alloc,
@@ -285,7 +287,7 @@ result_t bitmap_load_deep(const alloc_t *alloc,
  * \ref pixelfmt_p8 (written as a palette-type PNG, its `bm->palette`
  * becoming the PLTE, plus a tRNS chunk if any palette entry is non-opaque).
  * Other formats return \ref result_NOT_SUPPORTED, as does a \ref pixelfmt_p8
- * bitmap with no palette.
+ * bitmap with no palette. \ref pixelfmt_y8 is written as a greyscale PNG.
  *
  * \param[in] alloc    Allocator for a row buffer and libpng's working
  *                     memory, or NULL.
@@ -303,8 +305,10 @@ result_t bitmap_save_png(const alloc_t  *alloc,
  *
  * Supported: a paletted source to `bgrx8888`, `rgbx8888` or `rgba8888` (and
  * `bgra8888` from `p8`), and any pair of the 32bpp formats as \ref
- * bitmap_convert_in_place, including a format to itself (a copy). Compressed
- * sources are refused.
+ * bitmap_convert_in_place, including a format to itself (a copy). \ref
+ * pixelfmt_y8 converts to and from `rgbx8888`, `rgba8888`, `bgrx8888` and
+ * `bgra8888`: a grey becomes opaque, a colour becomes its luma (see \ref
+ * colour_get_luma). Compressed sources are refused.
  *
  * \param[in] alloc    Allocator for the result, or NULL.
  * \param[in] bm       Bitmap to convert.

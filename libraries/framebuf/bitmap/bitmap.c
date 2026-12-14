@@ -633,6 +633,118 @@ static result_t bmconv_packed_to_rgbx8888(const alloc_t  *alloc,
   return rc;
 }
 
+static int bitmap_rb_order(pixelfmt_t fmt);
+
+/* y8 to any 32bpp format: each grey becomes an opaque grey. The four
+ * formats agree on that word, since r == g == b. */
+static result_t bmconv_y8_to_32_into(const bitmap_t *src, bitmap_t *dst)
+{
+  const unsigned char *inrow;
+  unsigned char       *outrow;
+  pixelfmt_rgba8888_t *out;
+  unsigned int         v;
+  int                  x, y;
+
+  inrow  = src->base;
+  outrow = dst->base;
+  for (y = 0; y < src->size.h; y++)
+  {
+    out = (pixelfmt_rgba8888_t *) outrow;
+    for (x = 0; x < src->size.w; x++)
+    {
+      v      = inrow[x];
+      out[x] = 0xFF000000u | (v << 16) | (v << 8) | v;
+    }
+    inrow  += src->rowbytes;
+    outrow += dst->rowbytes;
+  }
+
+  return result_OK;
+}
+
+/* Any 32bpp format to y8: each pixel becomes its luma, as
+ * colour_get_luma. Alpha is dropped. */
+static result_t bmconv_32_to_y8_into(const bitmap_t *src, bitmap_t *dst)
+{
+  const unsigned char       *inrow;
+  unsigned char             *outrow;
+  const pixelfmt_rgba8888_t *in;
+  int                        rshift, bshift;
+  pixelfmt_rgba8888_t        px;
+  unsigned int               r, g, b;
+  int                        x, y;
+
+  if (bitmap_rb_order(src->format) == 1)
+  {
+    rshift = 16;
+    bshift = 0;
+  }
+  else
+  {
+    rshift = 0;
+    bshift = 16;
+  }
+
+  inrow  = src->base;
+  outrow = dst->base;
+  for (y = 0; y < src->size.h; y++)
+  {
+    in = (const pixelfmt_rgba8888_t *) inrow;
+    for (x = 0; x < src->size.w; x++)
+    {
+      px        = in[x];
+      r         = (px >> rshift) & 0xFFu;
+      g         = (px >> 8) & 0xFFu;
+      b         = (px >> bshift) & 0xFFu;
+      outrow[x] = (unsigned char) ((77 * r + 150 * g + 29 * b) >> 8);
+    }
+    inrow  += src->rowbytes;
+    outrow += dst->rowbytes;
+  }
+
+  return result_OK;
+}
+
+/* Allocate a "newfmt" bitmap the size of "src" and convert into it through
+ * bitmap_convert_into. */
+static result_t bmconv_alloc_into(const alloc_t  *alloc,
+                                  const bitmap_t *src,
+                                  pixelfmt_t      newfmt,
+                                  bitmap_t      **pdst)
+{
+  result_t  rc;
+  size_t    rowbytes;
+  void     *pixels;
+  bitmap_t *dst;
+
+  rowbytes = (size_t) src->size.w << (pixelfmt_log2bpp(newfmt) - 3);
+
+  pixels = alloc->malloc(rowbytes * src->size.h);
+  if (pixels == NULL)
+    return result_OOM;
+
+  dst = alloc->malloc(sizeof(*dst));
+  if (dst == NULL)
+  {
+    alloc->free(pixels);
+    return result_OOM;
+  }
+
+  rc = bitmap_init(alloc, dst, src->size, newfmt, (int) rowbytes, NULL,
+                   pixels);
+  if (rc == result_OK)
+    rc = bitmap_convert_into(src, newfmt, dst);
+  if (rc != result_OK)
+  {
+    alloc->free(pixels);
+    alloc->free(dst);
+    return rc;
+  }
+
+  *pdst = dst;
+  return result_OK;
+}
+
 /* Deep to deep: a copy, put through bitmap_convert_in_place, which refuses
  * anything but the 32bpp formats. */
 static result_t bmconv_deep(const alloc_t  *alloc,
@@ -741,7 +853,18 @@ result_t bitmap_convert(const alloc_t  *alloc,
     }
     break;
 
+  case pixelfmt_y8:
+    if (bitmap_rb_order(newfmt) < 0)
+      return result_NOT_SUPPORTED;
+    return bmconv_alloc_into(alloc, src, newfmt, dst);
+
   default:
+    if (newfmt == pixelfmt_y8)
+    {
+      if (bitmap_rb_order(src->format) < 0)
+        return result_NOT_SUPPORTED;
+      return bmconv_alloc_into(alloc, src, newfmt, dst);
+    }
     return bmconv_deep(alloc, src, newfmt, dst);
   }
 }
@@ -854,7 +977,14 @@ result_t bitmap_convert_into(const bitmap_t *src,
       return result_NOT_SUPPORTED;
     }
 
+  case pixelfmt_y8:
+    if (bitmap_rb_order(newfmt) < 0)
+      return result_NOT_SUPPORTED;
+    return bmconv_y8_to_32_into(src, dst);
+
   default:
+    if (newfmt == pixelfmt_y8 && bitmap_rb_order(src->format) >= 0)
+      return bmconv_32_to_y8_into(src, dst);
     return result_NOT_SUPPORTED;
   }
 }

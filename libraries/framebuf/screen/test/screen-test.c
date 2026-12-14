@@ -3706,6 +3706,160 @@ static result_t test_16bpp_screen(pixelfmt_t fmt)
   return result_TEST_PASSED;
 }
 
+/* ----------------------------------------------------------------------- */
+
+/* Luma of a bgrx8888 pixel, as colour_get_luma. */
+static unsigned int bgrx_luma(pixelfmt_bgrx8888_t px)
+{
+  return (77 * ((px >> 16) & 0xFFu) + 150 * ((px >> 8) & 0xFFu) +
+          29 * (px & 0xFFu)) >> 8;
+}
+
+/* Draw operation "op" on "scr". Returns the slack allowed against the
+ * bgrx8888 oracle: 0 for solid operations, 1 for those that blend a colour
+ * (luma of a blend and blend of lumas round apart), -1 past the last. */
+static int y8_draw(screen_t       *scr,
+                   int             op,
+                   const bitmap_t *rgba,
+                   const bitmap_t *grey)
+{
+  static const colour_t ramp_src[2] = { { 0xFF102030 }, { 0xFFE0C0A0 } };
+
+  colour_t       ink;
+  colour_t       ramp[256];
+  box_t          box;
+  box_t          src;
+  pattern_t      pat;
+  screen_scale_t scale;
+  int            i;
+
+  ink    = colour_rgb(200, 40, 90);
+  box.x0 = 5;
+  box.y0 = 7;
+  box.x1 = 58;
+  box.y1 = 50;
+
+  switch (op)
+  {
+  case 0: screen_set_pixel(scr, 9, 9, ink); return 0;
+  case 1: screen_fill_rect(scr, 3, 4, SIZE2D(40, 30), ink); return 0;
+  case 2: screen_fill_hline(scr, -5, 20, 80, ink); return 0;
+  case 3: screen_draw_line(scr, 2, 10, 62, 30, ink); return 0;
+  case 4: screen_draw_thick_line(scr, 2, 10, 50, 60, 5, ink); return 0;
+  case 5: screen_draw_rect(scr, 4, 4, SIZE2D(30, 20), ink); return 0;
+  case 6: screen_draw_circle(scr, 32, 32, 20, ink); return 0;
+  case 7: screen_fill_circle(scr, 32, 32, 20, ink); return 0;
+  case 8: screen_fill_rounded_rect(scr, 4, 4, SIZE2D(50, 40), 9, ink);
+          return 0;
+  case 9: screen_draw_ellipse(scr, 4, 6, SIZE2D(50, 30), 3, ink); return 0;
+  case 10: screen_fill_ellipse(scr, 4, 6, SIZE2D(50, 30), ink); return 0;
+  case 11: screen_draw_dashed_line(scr, 2, 50, 60, 5, 4, 3, ink); return 0;
+  case 12:
+    pat = pattern_from_preset(screen_PATTERN_GREY50, ink,
+                              colour_rgb(10, 250, 60));
+    screen_fill_pattern(scr, &box, &pat);
+    return 0;
+  case 13:
+    screen_fill_checks(scr, &box, POINT(1, 2), 5, ink,
+                       colour_rgb(250, 250, 0));
+    return 0;
+  case 14:
+    screen_fill_linear_gradient(scr, &box, POINT(5, 7), POINT(58, 50),
+                                ramp_src[0], ramp_src[1]);
+    return 0;
+  case 15:
+    for (i = 0; i < 256; i++)
+      ramp[i] = colour_rgb(i, 255 - i, (i * 3) & 255);
+    screen_fill_radial_gradient_ramp(scr, &box, POINT(30, 30), POINT(50, 40),
+                                     ramp);
+    return 0;
+  case 16:
+    src.x0 = 0;
+    src.y0 = 0;
+    src.x1 = 30;
+    src.y1 = 30;
+    screen_fill_rect(scr, 0, 0, SIZE2D(30, 30), ink);
+    screen_copy_rect(scr, &src, POINT(17, 23), NULL);
+    return 0;
+  case 17: screen_draw_line_wu_fix8(scr, 2 << 8, 10 << 8, 61 << 8, 37 << 8,
+                                    ink);
+           return 1;
+  case 18: screen_draw_line_wu_float(scr, 3.3f, 60.1f, 58.7f, 2.9f, ink);
+           return 1;
+  case 19: screen_copy_bitmap(scr, 10, 12, rgba); return 1;
+  case 20: screen_copy_bitmap(scr, -3, 40, grey); return 0;
+  case 21: screen_copy_bitmap_dithered(scr, 10, 12, rgba,
+                                       screen_DITHER_BAYER);
+           return 1;
+  case 22: screen_copy_bitmap_faded(scr, 20, 5, grey, ink, 100); return 1;
+  case 23: screen_copy_bitmap_tiled(scr, &box, grey, POINT(1, 1)); return 0;
+  case 24:
+    scale.xmul = 3;
+    scale.ymul = 5;
+    scale.xdiv = 2;
+    scale.ydiv = 2;
+    screen_copy_bitmap_scaled(scr, &box, rgba, &scale);
+    return 1;
+  default: return -1;
+  }
+}
+
+/* Every drawing operation on a y8 screen must give the luma of the same
+ * operation on a bgrx8888 screen: exactly for solid ones, within 1 where a
+ * colour blends. A y8 bitmap drawn on bgrx8888 is an opaque grey. */
+static result_t test_y8_screen(void)
+{
+  static testscreen_t  ts;
+  static unsigned char y8px[WIDTH * HEIGHT];
+  pixelfmt_rgba8888_t  rgbapx[16 * 16];
+  unsigned char        greypx[12 * 8];
+  bitmap_t             rgba;
+  bitmap_t             grey;
+  screen_t             scr8;
+  int                  op;
+  int                  slack;
+  int                  i;
+  int                  diff;
+
+  for (i = 0; i < 16 * 16; i++)
+    rgbapx[i] = PIXELFMT_MAKE_RGBA8888((i * 37) & 255, (i * 11) & 255,
+                                       (i * 5) & 255, (i * 23) & 255);
+  bitmap_init(NULL, &rgba, SIZE2D(16, 16), pixelfmt_rgba8888,
+              16 * (int) sizeof(rgbapx[0]), NULL, rgbapx);
+
+  for (i = 0; i < 12 * 8; i++)
+    greypx[i] = (unsigned char) (i * 29);
+  bitmap_init(NULL, &grey, SIZE2D(12, 8), pixelfmt_y8, 12, NULL, greypx);
+
+  for (op = 0; ; op++)
+  {
+    testscreen_init(&ts);
+    for (i = 0; i < WIDTH * HEIGHT; i++)
+      ts.pixels[i] = 0xFF282828u; /* grey 40 */
+    memset(y8px, 40, sizeof(y8px));
+    screen_init(&scr8, SIZE2D(WIDTH, HEIGHT), pixelfmt_y8, WIDTH, NULL,
+                y8px);
+
+    slack = y8_draw(&ts.scr, op, &rgba, &grey);
+    if (slack < 0)
+      break;
+    (void) y8_draw(&scr8, op, &rgba, &grey);
+
+    for (i = 0; i < WIDTH * HEIGHT; i++)
+    {
+      diff = abs((int) y8px[i] - (int) bgrx_luma(ts.pixels[i]));
+      if (diff > slack)
+      {
+        printf("screen: y8 op %d wrong at (%d,%d): %d, want %u\n", op,
+               i % WIDTH, i / WIDTH, y8px[i], bgrx_luma(ts.pixels[i]));
+        return result_TEST_FAILED;
+      }
+    }
+  }
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_rgb565(void)
 {
   return test_16bpp_screen(pixelfmt_rgb565);
@@ -3767,7 +3921,8 @@ result_t screen_test(const char *resources)
     test_fill_span_p4,
     test_set_pixel_clip,
     test_rgb565,
-    test_rgbx5551
+    test_rgbx5551,
+    test_y8_screen
   };
 
   result_t rc;

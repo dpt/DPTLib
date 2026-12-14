@@ -92,6 +92,16 @@ void colour_get_rgb(const colour_t *c,
                     unsigned int   *b);
 
 /**
+ * Return the Rec.601 luma of the specified colour, ignoring its alpha. A
+ * grey (r == g == b) returns its own level exactly. This is the value a
+ * colour takes as a \ref pixelfmt_y8 pixel.
+ *
+ * \param[in] c Colour.
+ * \return Luma, 0 to 255.
+ */
+unsigned int colour_get_luma(const colour_t *c);
+
+/**
  * Blend two colours, per component and opaque.
  *
  * \param[in] a   Colour returned when num is 0.

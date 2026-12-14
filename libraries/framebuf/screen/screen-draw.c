@@ -251,6 +251,21 @@ static void screen_blend_pixel_p8(screen_t *scr,
   *scrp = out;
 }
 
+static void screen_blend_pixel_y8(screen_t *scr,
+                                  int       x,
+                                  int       y,
+                                  colour_t  colour,
+                                  int       alpha)
+{
+  unsigned char *scrp;
+  unsigned char  grey;
+
+  scrp = (unsigned char *) scr->base + y * scr->rowbytes + x;
+  grey = (unsigned char) colour_get_luma(&colour);
+
+  scr->span->blendconst(scrp, scrp, &grey, 1, alpha, NULL);
+}
+
 static void screen_blend_pixel_16(screen_t *scr,
                                   int       x,
                                   int       y,
@@ -311,6 +326,13 @@ static void screen_blend_pixel(screen_t *scr,
 
   if (screen_get_clip(scr, &clip) || !box_contains_point(&clip, x, y))
     return;
+
+  if (scr->format == pixelfmt_y8)
+  {
+    /* y8 shares p8's log2bpp but blends grey bytes, not palette entries */
+    screen_blend_pixel_y8(scr, x, y, colour, alpha);
+    return;
+  }
 
   log2bpp = pixelfmt_log2bpp(scr->format);
   assert(log2bpp >= 0 && log2bpp < NELEMS(blend_pixel_fns));
@@ -531,12 +553,13 @@ static unsigned int paletted_pixel(const pixelmap_t *pm,
 }
 
 /* Non-zero if "src" is a direct-colour format src_fetch_rgba can read
- * without a palette lookup: any 32bpp, or rgb565 / rgbx5551. */
+ * without a palette lookup: any 32bpp, rgb565 / rgbx5551, or y8. */
 static int src_is_deep(const bitmap_t *src)
 {
   return pixelfmt_log2bpp(src->format) == 5 ||
          src->format == pixelfmt_rgb565 ||
-         src->format == pixelfmt_rgbx5551;
+         src->format == pixelfmt_rgbx5551 ||
+         src->format == pixelfmt_y8;
 }
 
 /* Read source pixel (srcx, srcy) -- relative to the source bitmap's own
@@ -557,7 +580,14 @@ static colour_t src_fetch_rgba(const bitmap_t *src,
 
   row = (const unsigned char *) src->base + srcy * src->rowbytes;
 
-  if (srcpal == NULL && (src->format == pixelfmt_rgb565 ||
+  if (srcpal == NULL && src->format == pixelfmt_y8)
+  {
+    unsigned int v;
+
+    v = row[srcx];
+    c = colour_rgb(v, v, v);
+  }
+  else if (srcpal == NULL && (src->format == pixelfmt_rgb565 ||
                          src->format == pixelfmt_rgbx5551))
   {
     unsigned int px16;
@@ -1426,6 +1456,90 @@ static result_t screen_copy_bitmap_16(screen_t         *scr,
   return result_OK;
 }
 
+/* Blit "src" onto the y8 screen: each source pixel becomes its luma,
+ * alpha-blended by the source alpha through the span. A y8 source copies
+ * across unchanged. "dither" is ignored: the screen has a full 8-bit
+ * channel. Returns result_NOT_SUPPORTED if "src" is paletted and has no
+ * palette. */
+static result_t screen_copy_bitmap_y8(screen_t         *scr,
+                                      int               x,
+                                      int               y,
+                                      const bitmap_t   *src,
+                                      const box_t      *draw_box,
+                                      const copy_map_t *map,
+                                      int               has_alpha,
+                                      screen_dither_t   dither)
+{
+  unsigned char   greybuf[BITMAP_BLIT_CHUNK];
+  unsigned char   alphabuf[BITMAP_BLIT_CHUNK];
+  const colour_t *srcpal;
+  unsigned char  *dstrow;
+  int             clipped_width, clipped_height;
+  int             yy;
+
+  NOT_USED(dither);
+
+  clipped_width  = draw_box->x1 - draw_box->x0;
+  clipped_height = draw_box->y1 - draw_box->y0;
+
+  srcpal = src_palette_for(src);
+  if (srcpal == NULL && !src_is_deep(src))
+    return result_NOT_SUPPORTED;
+
+  dstrow = (unsigned char *) scr->base + draw_box->y0 * scr->rowbytes +
+           draw_box->x0;
+
+  for (yy = 0; yy < clipped_height; yy++)
+  {
+    int srcy;
+    int remaining, done;
+
+    srcy = COPY_SRCY(map, draw_box, y, yy);
+
+    if (src->format == pixelfmt_y8 && map == NULL)
+    {
+      memcpy(dstrow,
+             (const unsigned char *) src->base + srcy * src->rowbytes +
+             draw_box->x0 - x,
+             (size_t) clipped_width);
+      dstrow += scr->rowbytes;
+      continue;
+    }
+
+    remaining = clipped_width;
+    done      = 0;
+
+    while (remaining > 0)
+    {
+      int chunk, i;
+
+      chunk = MIN(remaining, BITMAP_BLIT_CHUNK);
+
+      for (i = 0; i < chunk; i++)
+      {
+        colour_t c;
+
+        c           = src_fetch_rgba(src, srcpal,
+                                     COPY_SRCX(map, draw_box, x, done + i),
+                                     srcy);
+        greybuf[i]  = (unsigned char) colour_get_luma(&c);
+        alphabuf[i] = (unsigned char) (has_alpha ? colour_get_alpha(&c)
+                                                 : PIXELFMT_OPAQUE);
+      }
+
+      scr->span->blendarray(dstrow + done, dstrow + done, greybuf, chunk,
+                            alphabuf);
+
+      done      += chunk;
+      remaining -= chunk;
+    }
+
+    dstrow += scr->rowbytes;
+  }
+
+  return result_OK;
+}
+
 typedef result_t (*copy_bitmap_fn_t)(screen_t *,
                                      int,
                                      int,
@@ -1470,8 +1584,13 @@ static result_t screen_copy_bitmap_box(screen_t         *scr,
    * survives into its palette's rgba8888 entries (see bitmap_load_png's
    * plte[i] = colour_rgba(..., a)), so it always carries real per-pixel alpha
    * and must be alpha-tested same as an rgba8888/bgra8888 source would be. */
-  has_alpha = pixelfmt_log2bpp(src->format) < 4 ||
-             pixelfmt_has_alpha(src->format);
+  has_alpha = (pixelfmt_log2bpp(src->format) < 4 &&
+               src->format != pixelfmt_y8) ||
+              pixelfmt_has_alpha(src->format);
+
+  if (scr->format == pixelfmt_y8)
+    return screen_copy_bitmap_y8(scr, x, y, src, draw_box, map, has_alpha,
+                                 dither);
 
   log2bpp = pixelfmt_log2bpp(scr->format);
   assert(log2bpp >= 0 && log2bpp < NELEMS(copy_bitmap_fns));

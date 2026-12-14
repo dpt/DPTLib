@@ -312,7 +312,8 @@ int bitmap_loads_filetype(unsigned int riscos)
          riscos == filetype_RISCOS_GIF;
 }
 
-/* expand a just-loaded paletted bitmap to fmt; leave a deep one alone */
+/* expand a just-loaded paletted bitmap to fmt; leave a deep one alone,
+ * unless fmt is y8, which takes the luma of any image */
 static result_t load_deepen(const alloc_t *alloc,
                             result_t       rc,
                             bitmap_t      *bm,
@@ -323,12 +324,21 @@ static result_t load_deepen(const alloc_t *alloc,
   if (rc != result_OK)
     return rc;
 
-  /* the paletted formats come first, from pixelfmt_p1 (== 0) */
-  if (bm->format > pixelfmt_p8)
-    return result_OK;
-
   if (alloc == NULL)
     alloc = &alloc_default;
+
+  if (fmt == pixelfmt_y8)
+  {
+    /* by way of 32bpp: expand any palette first */
+    rc = load_deepen(alloc, rc, bm, pixelfmt_rgbx8888);
+    if (rc != result_OK)
+      return rc;
+  }
+  else if (bm->format > pixelfmt_p8)
+  {
+    /* the paletted formats come first, from pixelfmt_p1 (== 0) */
+    return result_OK;
+  }
 
   rc = bitmap_convert(alloc, bm, fmt, &deep);
   alloc->free(bm->base);

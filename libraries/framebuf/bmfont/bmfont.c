@@ -197,7 +197,8 @@ static int row_has_pixel(const unsigned char *pixels,
  * an advance-width strip row on top of the glyph rows. A strip row carries
  * PIXEL_WIDTH_IDX pixels and no glyph ink (PIXEL_FG_IDX); the glyph rows
  * carry no PIXEL_WIDTH_IDX. A candidate height is correct iff it divides the
- * image and every row it implies matches its role. Returns 0 if nothing fits.
+ * image and every row it implies matches its role. Returns 0 if nothing
+ * fits.
  */
 static int detect_gridheight(const unsigned char *pixels,
                              size_t               rowbytes,
@@ -831,8 +832,8 @@ static result_t set_implicit_cmap(bmfont_t *bmfont)
 /**
  * Load the cmap for the font at \p png from its .map sidecar (the path with
  * its trailing "png" swapped for "map", or on RISC OS an extensionless path
- * with "/map" appended). Without a sidecar, map U+0020
- * onwards to glyph 0 onwards, ending at the last cell with an advance width.
+ * with "/map" appended). Without a sidecar, map U+0020 onwards to glyph 0
+ * onwards, ending at the last cell with an advance width.
  */
 static result_t load_cmap(bmfont_t *bmfont, const char *png)
 {
@@ -1138,7 +1139,8 @@ cleanup:
 /**
  * Loads a PNG as a font.
  *
- * It should be (em_width*32) pixels wide, em_width up to 32px. <PIXEL_WIDTH_IDX> pixels represent advance widths.
+ * It should be (em_width*32) pixels wide, em_width up to 32px.
+ * <PIXEL_WIDTH_IDX> pixels represent advance widths.
  */
 result_t bmfont_create(const alloc_t *volatile alloc,
                        const char             *png,
@@ -4108,7 +4110,7 @@ result_t bmfont_draw(bmfont_t               *bmfont,
       { bmfont_drawchar_p4_2w_o,      bmfont_drawchar_p4_2w_t      },
       { bmfont_drawchar_p4_4w_o,      bmfont_drawchar_p4_4w_t      },
     },
-    { /* pixelfmt_p8 */
+    { /* pixelfmt_p8 / pixelfmt_y8 */
       { bmfont_drawchar_p8_1w_o,      bmfont_drawchar_p8_1w_t      },
       { bmfont_drawchar_p8_2w_o,      bmfont_drawchar_p8_2w_t      },
       { bmfont_drawchar_p8_4w_o,      bmfont_drawchar_p8_4w_t      },
@@ -4149,7 +4151,8 @@ result_t bmfont_draw(bmfont_t               *bmfont,
     case pixelfmt_p1:       fmt_idx = 0; break;
     case pixelfmt_p2:       fmt_idx = 1; break;
     case pixelfmt_p4:       fmt_idx = 2; break;
-    case pixelfmt_p8:       fmt_idx = 3; break;
+    case pixelfmt_p8:
+    case pixelfmt_y8:       fmt_idx = 3; break; /* both a byte a pixel */
     case pixelfmt_bgra8888:
     case pixelfmt_bgrx8888:
     case pixelfmt_rgba8888:

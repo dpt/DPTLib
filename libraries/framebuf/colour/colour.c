@@ -24,14 +24,14 @@ colour_t colour_random(rng_t *rng)
   return colour_rgb(r, g, b);
 }
 
-/* Rec.601 luma, 0..255 */
-static int colour_luma(colour_t c)
+/* the weights sum to 256, so a grey maps to itself exactly */
+unsigned int colour_get_luma(const colour_t *c)
 {
   unsigned int r, g, b;
 
-  colour_get_rgb(&c, &r, &g, &b);
+  colour_get_rgb(c, &r, &g, &b);
 
-  return (int) ((77 * r + 150 * g + 29 * b) >> 8);
+  return (77 * r + 150 * g + 29 * b) >> 8;
 }
 
 colour_t colour_random_contrast(rng_t *rng, colour_t against)
@@ -40,12 +40,12 @@ colour_t colour_random_contrast(rng_t *rng, colour_t against)
   int      ref;
   int      i;
 
-  ref = colour_luma(against);
+  ref = (int) colour_get_luma(&against);
 
   for (i = 0; i < 16; i++)
   {
     c = colour_random(rng);
-    if (abs(colour_luma(c) - ref) >= 96)
+    if (abs((int) colour_get_luma(&c) - ref) >= 96)
       return c;
   }
 
@@ -202,6 +202,9 @@ pixelfmt_any_t colour_to_pixel(const colour_t *palette,
   case pixelfmt_p4:
   case pixelfmt_p8:
     return closest_palette_entry(palette, nentries, required);
+
+  case pixelfmt_y8:
+    return colour_get_luma(&required);
 
   case pixelfmt_rgbx8888:
     return (PIXELFMT_OPAQUE << PIXELFMT_xxxA8888_SHIFT) | required.primary; /* ensure opaque */

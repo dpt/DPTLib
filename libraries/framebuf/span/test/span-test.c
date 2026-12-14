@@ -28,7 +28,7 @@ static int test_registry(void)
     pixelfmt_p1, pixelfmt_p2, pixelfmt_p4, pixelfmt_p8,
     pixelfmt_rgbx5551, pixelfmt_rgb565,
     pixelfmt_bgrx8888, pixelfmt_rgbx8888, pixelfmt_xbgr8888,
-    pixelfmt_bgra8888,
+    pixelfmt_bgra8888, pixelfmt_y8,
   };
 
   const span_t *span;
@@ -48,8 +48,8 @@ static int test_registry(void)
     }
   }
 
-  if (spanregistry_get(pixelfmt_y8) != NULL)
-    FAIL("y8 found");
+  if (spanregistry_get(pixelfmt_bgrx4444) != NULL)
+    FAIL("bgrx4444 found");
 
   return 1;
 
@@ -414,6 +414,78 @@ static int test_blend_paletted(void)
 
 /* ----------------------------------------------------------------------- */
 
+static int test_blend_y8(void)
+{
+  static const unsigned char greys[] = { 0, 1, 77, 128, 200, 254, 255 };
+
+  pixelfmt_bgrx8888_t src1_32[256], src2_32[256], dst_32[256];
+  unsigned char       src1_8[256], src2_8[256], dst_8[256];
+  unsigned char       alphas[256];
+  const span_t       *span8;
+  const span_t       *span32;
+  int                 i, j, a;
+  unsigned int        want;
+
+  printf("test: y8 blends match bgrx8888 blends of the same greys\n");
+
+  span8  = spanregistry_get(pixelfmt_y8);
+  span32 = spanregistry_get(pixelfmt_bgrx8888);
+
+  for (a = 0; a < 256; a++)
+    alphas[a] = (unsigned char) a;
+
+  for (i = 0; i < (int) NELEMS(greys); i++)
+  {
+    for (j = 0; j < (int) NELEMS(greys); j++)
+    {
+      for (a = 0; a < 256; a++)
+      {
+        src1_8[a]  = greys[i];
+        src2_8[a]  = greys[j];
+        src1_32[a] = PIXELFMT_MAKE_BGRX8888(greys[i], greys[i], greys[i]);
+        src2_32[a] = PIXELFMT_MAKE_BGRX8888(greys[j], greys[j], greys[j]);
+      }
+
+      span8->blendarray(dst_8, src1_8, src2_8, 256, alphas);
+      span32->blendarray(dst_32, src1_32, src2_32, 256, alphas);
+      for (a = 0; a < 256; a++)
+      {
+        want = dst_32[a] & 0xFFu;
+        if (dst_8[a] != want)
+        {
+          printf("  failed: %d over %d alpha %d gave %d, want %u\n",
+                 greys[j], greys[i], a, dst_8[a], want);
+          return 0;
+        }
+      }
+
+      for (a = 0; a < 256; a += 17)
+      {
+        span8->blendconst(dst_8, src1_8, src2_8, 1, a, NULL);
+        span32->blendconst(dst_32, src1_32, src2_32, 1, a, NULL);
+        if (dst_8[0] != (dst_32[0] & 0xFFu))
+        {
+          printf("  failed: blendconst %d over %d alpha %d\n", greys[j],
+                 greys[i], a);
+          return 0;
+        }
+      }
+    }
+  }
+
+  span8->fill(dst_8, 3, greys[2], 10);
+  for (i = 3; i < 13; i++)
+    if (dst_8[i] != greys[2])
+    {
+      printf("  failed: fill\n");
+      return 0;
+    }
+
+  return 1;
+}
+
+/* ----------------------------------------------------------------------- */
+
 result_t span_test(const char *resources)
 {
   NOT_USED(resources);
@@ -424,7 +496,8 @@ result_t span_test(const char *resources)
       !test_blend_16bpp() ||
       !test_blend_bgra8888() ||
       !test_blend_in_place() ||
-      !test_blend_paletted())
+      !test_blend_paletted() ||
+      !test_blend_y8())
     return result_TEST_FAILED;
 
   return result_TEST_PASSED;

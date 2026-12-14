@@ -382,6 +382,80 @@ static int test_deep(const char *resources)
   return ok;
 }
 
+/* Loading to y8 takes the luma of a paletted and an RGB PNG. A y8 bitmap
+ * saves as greyscale and loads back to the same bytes. */
+static int test_load_y8(const char *resources)
+{
+  static const unsigned char red[] = { 76 };      /* luma of 255, 0, 0 */
+  static const unsigned char rgb[] = { 1, 250 };  /* of 1, 2, 3; 250-252 */
+
+  result_t      rc;
+  bitmap_t      bm;
+  unsigned char pix[7 * 3];
+  const char   *fn;
+  int           ok;
+  int           i;
+
+  ok = 1;
+
+  rc = bitmap_load_png_deep(NULL, &bm,
+                            pathf("%s/resources/test/bitmap/pal2.png",
+                                  resources), pixelfmt_y8);
+  if (rc == result_OK && bm.format == pixelfmt_y8 && bm.palette == NULL)
+  {
+    ok &= row_is(&bm, "y8 pal2", 0, red, 1);
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: y8 pal2: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+  rc = bitmap_load_png_deep(NULL, &bm,
+                            pathf("%s/resources/test/bitmap/rgb.png",
+                                  resources), pixelfmt_y8);
+  if (rc == result_OK && bm.format == pixelfmt_y8)
+  {
+    ok &= row_is(&bm, "y8 rgb", 0, rgb, 2);
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: y8 rgb: rc=&%x\n", rc);
+    ok = 0;
+  }
+
+#ifndef DPTLIB_IMAGES_READ_ONLY
+  for (i = 0; i < 7 * 3; i++)
+    pix[i] = (unsigned char) (i * 12);
+  bitmap_init(NULL, &bm, SIZE2D(7, 3), pixelfmt_y8, 7, NULL, pix);
+
+  fn = pathf("%sload-test-y8.png", DPTLIB_TMPPREFIX);
+  rc = bitmap_save_png(NULL, &bm, fn);
+  if (rc == result_OK)
+    rc = bitmap_load_png_deep(NULL, &bm, fn, pixelfmt_y8);
+  remove(fn);
+  if (rc == result_OK && bm.format == pixelfmt_y8)
+  {
+    for (i = 0; i < 3; i++)
+      ok &= row_is(&bm, "y8 round trip", i, pix + i * 7, 7);
+    load_free(&bm);
+  }
+  else
+  {
+    printf("load: y8 round trip: rc=&%x\n", rc);
+    ok = 0;
+  }
+#else
+  NOT_USED(pix);
+  NOT_USED(fn);
+  NOT_USED(i);
+#endif
+
+  return ok;
+}
+
 /* bitmap_load_png_deep expands a paletted PNG to the requested format and
  * leaves an RGB one as loaded. */
 static int test_load_deep(const char *resources)
@@ -980,6 +1054,7 @@ result_t bitmap_load_test(const char *resources)
   ok &= test_palette_depths(resources);
   ok &= test_deep(resources);
   ok &= test_load_deep(resources);
+  ok &= test_load_y8(resources);
   ok &= test_interlaced(resources);
   ok &= test_colour_key(resources);
   ok &= test_errors(resources);

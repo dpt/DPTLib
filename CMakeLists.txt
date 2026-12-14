@@ -113,6 +113,7 @@ set(PUBLIC_HEADERS
     include/framebuf/span-rgbx5551.h
     include/framebuf/span-rgbx8888.h
     include/framebuf/span-xbgr8888.h
+    include/framebuf/span-y8.h
     include/framebuf/span.h
     include/geom/box.h
     include/geom/hull.h
@@ -348,7 +349,8 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/span/rgb565.c
     libraries/framebuf/span/rgbx5551.c
     libraries/framebuf/span/rgbx8888.c
-    libraries/framebuf/span/xbgr8888.c)
+    libraries/framebuf/span/xbgr8888.c
+    libraries/framebuf/span/y8.c)
 
 set(GEOM_SOURCES
     libraries/geom/box/clipped.c

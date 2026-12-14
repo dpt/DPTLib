@@ -429,6 +429,65 @@ Failure:
 
 /* ----------------------------------------------------------------------- */
 
+static int test_convert_y8(void)
+{
+  /* a padding byte per row, left alone by convert_into */
+  unsigned char       greys[2 * 4] = { 0, 128, 255, 0xEE, 7, 200, 99, 0xEE };
+  unsigned int        deep[3 * 2];
+  unsigned char       back[2 * 4];
+  bitmap_t            src;
+  bitmap_t            dst;
+  bitmap_t           *out;
+  const unsigned int *px;
+
+  printf("test: y8 converts to opaque grey and 32bpp converts to luma\n");
+
+  bitmap_init(NULL, &src, SIZE2D(3, 2), pixelfmt_y8, 4, NULL, greys);
+  if (bitmap_convert(NULL, &src, pixelfmt_bgra8888, &out) != result_OK ||
+      out->format != pixelfmt_bgra8888)
+    FAIL("y8 to bgra8888");
+  px = out->base;
+  if (px[0] != 0xFF000000u || px[1] != 0xFF808080u || px[2] != 0xFFFFFFFFu ||
+      px[3] != 0xFF070707u)
+    FAIL("y8 to bgra8888 pixels");
+  bitmap_destroy(NULL, out);
+
+  /* pure red, green and blue in rgbx and bgrx order */
+  deep[0] = 0x000000FFu;
+  deep[1] = 0x0000FF00u;
+  deep[2] = 0x00FF0000u;
+  deep[3] = 0x00808080u;
+  deep[4] = 0xFF000000u;
+  deep[5] = 0x00FFFFFFu;
+  bitmap_init(NULL, &src, SIZE2D(3, 2), pixelfmt_rgbx8888, 12, NULL, deep);
+  bitmap_init(NULL, &dst, SIZE2D(3, 2), pixelfmt_y8, 4, NULL, back);
+  memset(back, 0xEE, sizeof(back));
+  if (bitmap_convert_into(&src, pixelfmt_y8, &dst) != result_OK ||
+      back[0] != 76 || back[1] != 149 || back[2] != 28 || back[3] != 0xEE ||
+      back[4] != 128 || back[5] != 0 || back[6] != 255 || back[7] != 0xEE)
+    FAIL("rgbx8888 to y8");
+
+  src.format = pixelfmt_bgrx8888;
+  if (bitmap_convert(NULL, &src, pixelfmt_y8, &out) != result_OK ||
+      out->format != pixelfmt_y8 ||
+      ((const unsigned char *) out->base)[0] != 28 ||
+      ((const unsigned char *) out->base)[2] != 76)
+    FAIL("bgrx8888 to y8");
+  bitmap_destroy(NULL, out);
+
+  bitmap_init(NULL, &src, SIZE2D(3, 2), pixelfmt_y8, 4, NULL, greys);
+  if (bitmap_convert(NULL, &src, pixelfmt_rgb565, &out) !=
+      result_NOT_SUPPORTED || out != NULL)
+    FAIL("y8 to rgb565");
+
+  return 1;
+
+Failure:
+  return 0;
+}
+
+/* ----------------------------------------------------------------------- */
+
 static int test_convert_in_place(void)
 {
   /* two pixels per row, then a padding word that must be left alone */
@@ -1101,6 +1160,7 @@ result_t bitmap_convert_test(const char *resources)
       !test_convert_paletted() ||
       !test_convert_16bpp() ||
       !test_convert_unsupported() ||
+      !test_convert_y8() ||
       !test_convert_in_place() ||
       !test_convert_p8_alpha() ||
       !test_clone() ||
