@@ -135,7 +135,7 @@ Returns the font's cell width, cell height, ascent and descent (any may be `NULL
 
 Fonts live one level down, grouped by family: `resources/bmfonts/<Family>/<Style>.png`, with the `.map` sidecar beside it. Every font has a directory, even a family of one (`Tiny/Regular.png`). A sized cut of a design is its own family (`DPT-Digits` and `DPT-DigitsLg`), because size is not a style axis.
 
-A style name is an optional weight (`Thin`, `Light`, `Regular`, `Medium`, `Bold` or `Black`) followed by an optional `Italic`, so `Bold.png`, `Italic.png` and `BoldItalic.png` are all valid. A name with no recognised weight counts as `Regular`.
+A style name is an optional weight (`Thin`, `Light`, `Regular`, `Medium`, `Bold` or `Black`) followed by an optional `Italic`, so `Bold.png`, `Italic.png` and `Bold-Italic.png` are all valid. A `-` may separate the weight from `Italic`. A name with no recognised weight counts as `Regular`.
 
 `framebuf/bmfontfamily.h` reads a family's directory listing (no PNG is loaded) and answers style questions:
 

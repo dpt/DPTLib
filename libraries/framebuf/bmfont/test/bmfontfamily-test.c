@@ -24,7 +24,7 @@ static result_t test_scan_order(const char *resources)
   int                 i;
   static const char         *const expected[] =
   {
-    "Light", "Regular", "Italic", "Bold", "BoldItalic", "Black"
+    "Light", "Regular", "Italic", "Bold", "Bold-Italic", "Black"
   };
 
   rc = bmfontfamily_scan(NULL,

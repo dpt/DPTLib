@@ -40,7 +40,8 @@ scan_ctx_t;
 /* ----------------------------------------------------------------------- */
 
 /* Set *weight and *slant from a style name: an optional weight word then an
- * optional "Italic". Anything unrecognised counts as Regular. */
+ * optional "Italic", with an optional '-' between ("Bold-Italic"). Anything
+ * unrecognised counts as Regular. */
 static void parse_style(const char            *style,
                         bmfontfamily_weight_t *weight,
                         bmfontfamily_slant_t  *slant)
@@ -73,6 +74,8 @@ static void parse_style(const char            *style,
   {
     *slant = bmfontfamily_SLANT_ITALIC;
     len   -= italic_len;
+    if (len > 0 && style[len - 1] == '-')
+      len--;
   }
 
   *weight = bmfontfamily_WEIGHT_REGULAR;

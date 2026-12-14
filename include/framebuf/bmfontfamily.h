@@ -5,15 +5,16 @@
  *
  * A font family is one directory under resources/bmfonts holding one PNG per
  * face, named for its style: "Regular.png", "Bold.png", "Italic.png",
- * "BoldItalic.png" and so on. The directory's leafname is the family name.
+ * "Bold-Italic.png" and so on. The directory's leafname is the family name.
  * Scanning a family reads only the directory listing; no PNG is loaded, so
  * selection queries are cheap. Load the chosen face's path with
  * bmfontcache_acquire().
  *
  * A style name is an optional weight (Thin, Light, Regular, Medium, Bold or
- * Black) followed by an optional "Italic". A name with no recognised weight
- * counts as Regular. Size is not an axis: a sized cut of a design is a
- * separate family, e.g. "DPT-Digits" and "DPT-DigitsLg".
+ * Black) followed by an optional "Italic", with an optional '-' between the
+ * two. A name with no recognised weight counts as Regular. Size is not an
+ * axis: a sized cut of a design is a separate family, e.g. "DPT-Digits" and
+ * "DPT-DigitsLg".
  */
 
 #ifndef DPTLIB_BMFONTFAMILY_H
