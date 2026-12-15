@@ -177,6 +177,105 @@ static result_t test_real_family(const char *resources)
   return result_TEST_PASSED;
 }
 
+/* Sized/ holds 8/Regular, 8/Bold, 16/Regular and 16/Italic, plus a loose
+ * Stray.png (ignored beside size folders) and sources/Regular.png (not a
+ * size folder). */
+static result_t test_sizes(const char *resources)
+{
+  result_t            rc;
+  bmfontfamily_t     *family;
+  const bmfontface_t *regular8;
+  const bmfontface_t *bold8;
+  const bmfontface_t *regular16;
+  const bmfontface_t *italic16;
+  char                label_path[512];
+  int                 ok;
+
+  rc = bmfontfamily_scan(NULL,
+                         pathf("%s/resources/test/bmfonts/Sized", resources),
+                         &family);
+  if (rc != result_OK)
+  {
+    printf("bmfontfamily_scan(Sized): rc=%d\n", rc);
+    return result_TEST_FAILED;
+  }
+
+  regular8  = bmfontfamily_find_sized(family, 8, bmfontfamily_WEIGHT_REGULAR,
+                                      bmfontfamily_SLANT_UPRIGHT);
+  bold8     = bmfontfamily_find_sized(family, 8, bmfontfamily_WEIGHT_BOLD,
+                                      bmfontfamily_SLANT_UPRIGHT);
+  regular16 = bmfontfamily_find_sized(family, 16,
+                                      bmfontfamily_WEIGHT_REGULAR,
+                                      bmfontfamily_SLANT_UPRIGHT);
+  italic16  = bmfontfamily_find_sized(family, 16,
+                                      bmfontfamily_WEIGHT_REGULAR,
+                                      bmfontfamily_SLANT_ITALIC);
+
+  ok = bmfontfamily_count(family) == 4;
+  ok = ok && regular8 && bold8 && regular16 && italic16;
+  ok = ok && bmfontfamily_face(family, 0) == regular8;
+  ok = ok && bmfontfamily_face(family, 3) == italic16;
+  ok = ok && strstr(regular16->path, "16") != NULL;
+
+  /* the unsized find takes the smallest size */
+  ok = ok && bmfontfamily_find(family, bmfontfamily_WEIGHT_REGULAR,
+                               bmfontfamily_SLANT_UPRIGHT) == regular8;
+
+  /* selection stays within a size */
+  ok = ok && bmfontfamily_heavier(family, regular8) == bold8;
+  ok = ok && bmfontfamily_heavier(family, regular16) == regular16;
+  ok = ok && bmfontfamily_lighter(family, bold8) == regular8;
+  ok = ok && bmfontfamily_with_slant(family, regular16,
+                                     bmfontfamily_SLANT_ITALIC) == italic16;
+  ok = ok && bmfontfamily_with_slant(family, bold8,
+                                     bmfontfamily_SLANT_ITALIC) == bold8;
+
+  ok = ok && bmfontfamily_size_count(family) == 2;
+  ok = ok && bmfontfamily_size(family, 0) == 8;
+  ok = ok && bmfontfamily_size(family, 1) == 16;
+  ok = ok && bmfontfamily_size(family, 2) == -1;
+  ok = ok && bmfontfamily_nearest_size(family, 1) == 8;
+  ok = ok && bmfontfamily_nearest_size(family, 12) == 8;
+  ok = ok && bmfontfamily_nearest_size(family, 13) == 16;
+  ok = ok && bmfontfamily_nearest_size(family, 99) == 16;
+
+  /* a sized label resolves to the face's path */
+  ok = ok && bmfontfamily_label_path(pathf("%s/resources/test/bmfonts",
+                                           resources), "Sized/16 Italic",
+                                     label_path,
+                                     sizeof(label_path)) == result_OK &&
+       strcmp(label_path, italic16->path) == 0;
+
+  bmfontfamily_destroy(family);
+
+  if (!ok)
+  {
+    printf("bmfontfamily: sized family gave a wrong face or size\n");
+    return result_TEST_FAILED;
+  }
+
+  /* an unsized family has the one size 0 */
+  rc = bmfontfamily_scan(NULL,
+                         pathf("%s/resources/test/bmfonts/Fixture",
+                               resources), &family);
+  if (rc != result_OK)
+    return result_TEST_FAILED;
+
+  ok = bmfontfamily_size_count(family) == 1 &&
+       bmfontfamily_size(family, 0) == 0 &&
+       bmfontfamily_nearest_size(family, 16) == 0;
+
+  bmfontfamily_destroy(family);
+
+  if (!ok)
+  {
+    printf("bmfontfamily: unsized family does not have size 0\n");
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_errors(const char *resources)
 {
   result_t        rc;
@@ -275,6 +374,7 @@ result_t bmfontfamily_test(const char *resources)
     test_scan_order,
     test_selection,
     test_real_family,
+    test_sizes,
     test_errors,
     test_split_label,
     test_style_order

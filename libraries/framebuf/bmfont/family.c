@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "base/debug.h"
 #include "base/result.h"
 #include "base/utils.h"
 #include "framebuf/bmfontfamily.h"
@@ -34,6 +35,10 @@ struct bmfontfamily
 typedef struct
 {
   char            dir[512]; /* own copy: see bmfontfamily_scan */
+  char            cur[512]; /* directory being walked: dir or a size folder */
+  int             size;     /* size of the faces in cur, or 0 */
+  int             sized;    /* set once a size folder has given a face */
+  int             ignored;  /* loose faces skipped beside size folders */
   bmfontfamily_t *family;
 }
 scan_ctx_t;
@@ -154,6 +159,8 @@ static int face_cmp(const void *a, const void *b)
   fa = a;
   fb = b;
 
+  if (fa->size != fb->size)
+    return fa->size - fb->size;
   if (fa->weight != fb->weight)
     return (int) fa->weight - (int) fb->weight;
   if (fa->slant != fb->slant)
@@ -175,6 +182,12 @@ static result_t scan_entry(const char *leaf, void *opaque)
   if (!path_leaf_strip_ext(leaf, BMFONT_EXT, style, sizeof(style)))
     return result_OK;
 
+  if (ctx->size == 0 && ctx->sized)
+  {
+    ctx->ignored++;
+    return result_OK;
+  }
+
   if (array_grow_alloc(family->alloc,
                        (void **) &family->faces, sizeof(*family->faces),
                        family->nfaces, &family->cap, 1, 4))
@@ -184,7 +197,7 @@ static result_t scan_entry(const char *leaf, void *opaque)
 
   face->style = dup_string(family->alloc, style);
   /* copied out of pathf's shared static buffer straight away */
-  face->path  = dup_string(family->alloc, pathf("%s/%s", ctx->dir, leaf));
+  face->path  = dup_string(family->alloc, pathf("%s/%s", ctx->cur, leaf));
   if (face->style == NULL || face->path == NULL)
   {
     family->alloc->free((void *) face->style); /* discard const */
@@ -193,9 +206,40 @@ static result_t scan_entry(const char *leaf, void *opaque)
   }
 
   bmfontfamily_parse_style(style, &face->weight, &face->slant);
+  face->size = ctx->size;
   family->nfaces++;
 
   return result_OK;
+}
+
+/* A subdirectory whose name is all digits is a size folder: walk its faces
+ * at that size. Any other subdirectory is not part of the family. */
+static result_t scan_size_dir(const char *leaf, void *opaque)
+{
+  result_t    rc;
+  scan_ctx_t *ctx;
+  const char *p;
+  int         nfaces;
+
+  ctx = opaque;
+
+  for (p = leaf; *p >= '0' && *p <= '9'; p++)
+    ;
+  if (p == leaf || *p != '\0' || atoi(leaf) <= 0)
+    return result_OK;
+
+  /* own copy: dirscan_walk holds the pointer while scan_entry calls pathf */
+  snprintf(ctx->cur, sizeof(ctx->cur), "%s", pathf("%s/%s", ctx->dir, leaf));
+  ctx->size = atoi(leaf);
+  nfaces    = ctx->family->nfaces;
+
+  rc = dirscan_walk(ctx->cur, scan_entry, ctx);
+
+  if (ctx->family->nfaces > nfaces)
+    ctx->sized = 1;
+  ctx->size = 0;
+
+  return rc;
 }
 
 /* ----------------------------------------------------------------------- */
@@ -246,7 +290,20 @@ result_t bmfontfamily_scan(const alloc_t   *alloc,
     return result_OOM;
   }
 
-  rc = dirscan_walk(ctx.dir, scan_entry, &ctx);
+  ctx.size    = 0;
+  ctx.sized   = 0;
+  ctx.ignored = 0;
+
+  /* size folders first, so that loose faces beside them can be skipped */
+  rc = dirscan_walk_dirs(ctx.dir, scan_size_dir, &ctx);
+  if (rc == result_OK)
+  {
+    snprintf(ctx.cur, sizeof(ctx.cur), "%s", ctx.dir);
+    rc = dirscan_walk(ctx.cur, scan_entry, &ctx);
+  }
+  if (rc == result_OK && ctx.ignored > 0)
+    logf_warning("bmfontfamily_scan: %s: %d face(s) beside size folders "
+                 "ignored", f->name, ctx.ignored);
   if (rc == result_OK && f->nfaces == 0)
     rc = result_NOT_FOUND;
   if (rc != result_OK)
@@ -368,6 +425,81 @@ const bmfontface_t *bmfontfamily_find(const bmfontfamily_t *family,
   return NULL;
 }
 
+const bmfontface_t *bmfontfamily_find_sized(const bmfontfamily_t *family,
+                                            int                   size,
+                                            bmfontfamily_weight_t weight,
+                                            bmfontfamily_slant_t  slant)
+{
+  int i;
+
+  for (i = 0; i < family->nfaces; i++)
+    if (family->faces[i].size == size &&
+        family->faces[i].weight == weight && family->faces[i].slant == slant)
+      return &family->faces[i];
+
+  return NULL;
+}
+
+int bmfontfamily_size_count(const bmfontfamily_t *family)
+{
+  int n;
+  int i;
+
+  /* faces are sorted by size, so each new size starts a run */
+  n = 0;
+  for (i = 0; i < family->nfaces; i++)
+    if (i == 0 || family->faces[i].size != family->faces[i - 1].size)
+      n++;
+
+  return n;
+}
+
+int bmfontfamily_size(const bmfontfamily_t *family, int index)
+{
+  int n;
+  int i;
+
+  n = 0;
+  for (i = 0; i < family->nfaces; i++)
+  {
+    if (i == 0 || family->faces[i].size != family->faces[i - 1].size)
+    {
+      if (n == index)
+        return family->faces[i].size;
+      n++;
+    }
+  }
+
+  return -1;
+}
+
+int bmfontfamily_nearest_size(const bmfontfamily_t *family, int size)
+{
+  int best;
+  int best_gap;
+  int gap;
+  int i;
+
+  best     = -1;
+  best_gap = -1;
+
+  /* ascending size order: a strict "<" keeps the smaller size on a tie */
+  for (i = 0; i < family->nfaces; i++)
+  {
+    gap = family->faces[i].size - size;
+    if (gap < 0)
+      gap = -gap;
+
+    if (best_gap < 0 || gap < best_gap)
+    {
+      best     = family->faces[i].size;
+      best_gap = gap;
+    }
+  }
+
+  return best;
+}
+
 const bmfontface_t *bmfontfamily_heavier(const bmfontfamily_t *family,
                                          const bmfontface_t   *face)
 {
@@ -376,10 +508,12 @@ const bmfontface_t *bmfontfamily_heavier(const bmfontfamily_t *family,
 
   best = face;
 
-  /* faces are sorted by weight, so the first heavier one is the nearest */
+  /* faces are sorted by weight within a size, so the first heavier one is
+   * the nearest */
   for (i = 0; i < family->nfaces; i++)
   {
-    if (family->faces[i].slant == face->slant &&
+    if (family->faces[i].size == face->size &&
+        family->faces[i].slant == face->slant &&
         family->faces[i].weight > face->weight)
     {
       best = &family->faces[i];
@@ -401,7 +535,8 @@ const bmfontface_t *bmfontfamily_lighter(const bmfontfamily_t *family,
   /* the last lighter one in weight order is the nearest */
   for (i = 0; i < family->nfaces; i++)
   {
-    if (family->faces[i].slant == face->slant &&
+    if (family->faces[i].size == face->size &&
+        family->faces[i].slant == face->slant &&
         family->faces[i].weight < face->weight)
       best = &family->faces[i];
   }
@@ -424,7 +559,8 @@ const bmfontface_t *bmfontfamily_with_slant(const bmfontfamily_t *family,
   /* ascending weight order: a strict "<" keeps the lighter face on a tie */
   for (i = 0; i < family->nfaces; i++)
   {
-    if (family->faces[i].slant != slant)
+    if (family->faces[i].size != face->size ||
+        family->faces[i].slant != slant)
       continue;
 
     gap = (int) family->faces[i].weight - (int) face->weight;

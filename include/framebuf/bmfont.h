@@ -70,8 +70,9 @@ result_t bmfont_create(const alloc_t *alloc,
  * Callback for bmfont_enumerate(), invoked once per font found.
  *
  * \param[in] name  The family name and style, e.g. "Trinity Medium" for
- *                  "Trinity/Medium.png". Borrowed; copy it if it must
- *                  outlive the call.
+ *                  "Trinity/Medium.png", or "Trinity/16 Medium" for the
+ *                  sized face "Trinity/16/Medium.png". Borrowed; copy it if
+ *                  it must outlive the call.
  * \param[in] path  The full path that would be passed to bmfont_create() to
  *                  load this font. Borrowed.
  * \param[in] opaque  The pointer passed to bmfont_enumerate().
@@ -84,8 +85,8 @@ typedef result_t (bmfont_enumerate_fn)(const char *name,
                                        void       *opaque);
 
 /**
- * Enumerate the bitmap fonts under a directory: every ".png" file in each
- * family subdirectory of \p dir is reported to \p fn (one level down, order
+ * Enumerate the bitmap fonts under a directory: every face of each family
+ * subdirectory of \p dir, size folders included, is reported to \p fn (order
  * unspecified). See bmfontfamily.h for the layout.
  *
  * \param[in] dir     Directory holding the family directories.

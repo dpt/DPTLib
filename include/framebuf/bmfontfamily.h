@@ -13,8 +13,15 @@
  * A style name is an optional weight (a CSS font-weight name such as Light,
  * Regular, SemiBold, Bold or Heavy: see bmfontfamily_weight_t) followed by
  * an optional "Italic", with an optional '-' between the two. A name with no
- * recognised weight counts as Regular. Size is not an axis: a sized cut of a
- * design is a separate family, e.g. "DPT-Digits" and "DPT-DigitsLg".
+ * recognised weight counts as Regular.
+ *
+ * A family with more than one size keeps each size in a subdirectory named
+ * for its pixel height, e.g. "DPT-Digits/8/Regular.png" and
+ * "DPT-Digits/16/Regular.png". Subdirectories with other names are not part
+ * of the family. A family with no size folders has one size, 0. If a family
+ * has both size folders and loose faces, the loose faces are ignored with a
+ * warning. A sized face's label, as bmfont_enumerate() reports it, is
+ * "Family/Size Style", e.g. "DPT-Digits/16 Bold".
  */
 
 #ifndef DPTLIB_BMFONTFAMILY_H
@@ -59,6 +66,8 @@ typedef struct bmfontface
   const char            *path;   /**< Path for bmfont_create(). */
   bmfontfamily_weight_t  weight;
   bmfontfamily_slant_t   slant;
+  int                    size;   /**< Pixel height from the size folder, or
+                                      0 if the family has none. */
 }
 bmfontface_t;
 
@@ -103,7 +112,8 @@ result_t bmfontfamily_split_label(const char  *label,
  * bmfont_enumerate() (the style is whatever follows the last space).
  *
  * \param[in]  dir    Directory holding the family directories.
- * \param[in]  label  Label such as "GrongyUI Bold".
+ * \param[in]  label  Label such as "GrongyUI Bold" or, for a sized face,
+ *                    "DPT-Digits/16 Bold".
  * \param[out] path   Receives the path for bmfont_create().
  * \param[in]  cap    Capacity of \p path.
  * \return \ref result_OK on success, \ref result_BAD_ARG if \p label has no
@@ -156,8 +166,8 @@ const char *bmfontfamily_name(const bmfontfamily_t *family);
 int bmfontfamily_count(const bmfontfamily_t *family);
 
 /**
- * Get a face by index. Faces are ordered by weight, then slant (upright
- * first), then style name.
+ * Get a face by index. Faces are ordered by size, then weight, then slant
+ * (upright first), then style name.
  *
  * \param[in] family  Family to look in.
  * \param[in] index   0 to bmfontfamily_count() - 1.
@@ -167,7 +177,8 @@ const bmfontface_t *bmfontfamily_face(const bmfontfamily_t *family,
                                       int                   index);
 
 /**
- * Find the face with exactly this weight and slant.
+ * Find the face with exactly this weight and slant, in the smallest size
+ * that has one.
  *
  * \return The face, or NULL if the family has none.
  */
@@ -176,7 +187,44 @@ const bmfontface_t *bmfontfamily_find(const bmfontfamily_t *family,
                                       bmfontfamily_slant_t  slant);
 
 /**
- * Get the next heavier face of the same slant.
+ * Find the face with exactly this size, weight and slant.
+ *
+ * \param[in] family  Family to look in.
+ * \param[in] size    Size, as in bmfontface_t; 0 for an unsized family.
+ * \param[in] weight  Weight.
+ * \param[in] slant   Slant.
+ * \return The face, or NULL if the family has none.
+ */
+const bmfontface_t *bmfontfamily_find_sized(const bmfontfamily_t *family,
+                                            int                   size,
+                                            bmfontfamily_weight_t weight,
+                                            bmfontfamily_slant_t  slant);
+
+/**
+ * \return The number of distinct sizes in the family: 1 for an unsized
+ *         family.
+ */
+int bmfontfamily_size_count(const bmfontfamily_t *family);
+
+/**
+ * Get a size by index, smallest first.
+ *
+ * \param[in] family  Family to look in.
+ * \param[in] index   0 to bmfontfamily_size_count() - 1.
+ * \return The size (0 for an unsized family), or -1 if \p index is out of
+ *         range.
+ */
+int bmfontfamily_size(const bmfontfamily_t *family, int index);
+
+/**
+ * Get the family's size nearest to \p size, the smaller on a tie.
+ *
+ * \return The size (0 for an unsized family).
+ */
+int bmfontfamily_nearest_size(const bmfontfamily_t *family, int size);
+
+/**
+ * Get the next heavier face of the same size and slant.
  *
  * \return The nearest face of greater weight, or \p face itself if the
  *         family has none heavier.
@@ -185,7 +233,7 @@ const bmfontface_t *bmfontfamily_heavier(const bmfontfamily_t *family,
                                          const bmfontface_t   *face);
 
 /**
- * Get the next lighter face of the same slant.
+ * Get the next lighter face of the same size and slant.
  *
  * \return The nearest face of lesser weight, or \p face itself if the family
  *         has none lighter.
@@ -194,11 +242,11 @@ const bmfontface_t *bmfontfamily_lighter(const bmfontfamily_t *family,
                                          const bmfontface_t   *face);
 
 /**
- * Switch slant, keeping weight where possible.
+ * Switch slant, keeping size and, where possible, weight.
  *
- * \return The face of the requested slant nearest in weight to \p face (the
- *         lighter one on a tie), or \p face itself if the family has no face
- *         of that slant.
+ * \return The face of the requested slant and \p face's size nearest in
+ *         weight to \p face (the lighter one on a tie), or \p face itself if
+ *         the family has no face of that slant.
  */
 const bmfontface_t *bmfontfamily_with_slant(const bmfontfamily_t *family,
                                             const bmfontface_t   *face,
