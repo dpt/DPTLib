@@ -196,9 +196,9 @@ static bmtestfont_t bmfonts[MAXFONTS] =
   { "DPT-Henry Regular",      NULL },
   { "DPT-CookeTall Regular",  NULL },
   { "MS Sans Serif Regular",  NULL },
-  { "DPT-Digits Regular",     NULL },
-  { "DPT-Digits Bold",        NULL },
-  { "DPT-DigitsLg Bold",      NULL } /* 24px-wide glyphs: exercises the _4w_
+  { "DPT-Digits/10 Regular",  NULL },
+  { "DPT-Digits/10 Bold",     NULL },
+  { "DPT-Digits/20 Bold",     NULL } /* 24px-wide glyphs: exercises the _4w_
                                       * (17-32px) draw variants */
 };
 
@@ -206,9 +206,10 @@ static bmtestfont_t bmfonts[MAXFONTS] =
  * clipping/layout tests draw lorem_ipsum with) but which the enumerate test
  * must still see, since it just walks the fixture directory: Symbols is not
  * Latin text; 04b_03, 04b_25, GrongyUI, Nokia and SF-Embers are tiny pixel
- * faces added for the Wuss demo tasks; DPT-DigitsLg Regular is the
- * regular-weight counterpart of the bold Lg font already covered above.
- * Labels are "Family Style", as bmfont_enumerate reports them. */
+ * faces added for the Wuss demo tasks; DPT-Digits/20 Regular is the
+ * regular-weight counterpart of the bold size 20 font already covered above.
+ * Labels are "Family Style", or "Family/Size Style" for a sized face, as
+ * bmfont_enumerate reports them. */
 #define MAXFONTS_ENUM 16
 
 static const char *bmfonts_enum_extra[MAXFONTS_ENUM - MAXFONTS] =
@@ -219,7 +220,7 @@ static const char *bmfonts_enum_extra[MAXFONTS_ENUM - MAXFONTS] =
   "GrongyUI Regular",
   "Nokia Regular",
   "SF-Embers Regular",
-  "DPT-DigitsLg Regular"
+  "DPT-Digits/20 Regular"
 };
 
 /* ----------------------------------------------------------------------- */
@@ -1385,7 +1386,8 @@ static result_t bmfont_measure_render_match_test(const char *resources)
   int            ink_x0, ink_y0, ink_x1, ink_y1;
   int            x, y;
 
-  filename = pathf("%s/resources/bmfonts/DPT-Digits/Regular.png", resources);
+  filename = pathf("%s/resources/bmfonts/DPT-Digits/10/Regular.png",
+                   resources);
 
   rc = bmfont_create(NULL, filename, &bmfont);
   if (rc)
@@ -1487,8 +1489,9 @@ Failure:
 /* ----------------------------------------------------------------------- */
 
 /* Draws a run of full-width glyphs to a p4 screen and checks that each one
- * has ink. In DPT-DigitsLg 'm' fills its whole 16px cell and advances 17px,
- * so the run lands on both even and odd pixels: both 4bpp nibble shifts. */
+ * has ink. In DPT-Digits size 20 'm' fills its whole 16px cell and advances
+ * 17px, so the run lands on both even and odd pixels: both 4bpp nibble
+ * shifts. */
 static result_t bmfont_full_width_test(const char *resources)
 {
   static const char sample[]  = "mmmmmm";
@@ -1514,7 +1517,7 @@ static result_t bmfont_full_width_test(const char *resources)
 
   define_pico8_palette(&palette[0]);
 
-  filename = pathf("%s/resources/bmfonts/DPT-DigitsLg/Regular.png",
+  filename = pathf("%s/resources/bmfonts/DPT-Digits/20/Regular.png",
                    resources);
 
   rc = bmfont_create(NULL, filename, &bmfont);
@@ -1603,7 +1606,8 @@ static result_t bmfont_caret_test(const char *resources)
   int            inked;
   int            x, y;
 
-  filename = pathf("%s/resources/bmfonts/DPT-Digits/Regular.png", resources);
+  filename = pathf("%s/resources/bmfonts/DPT-Digits/10/Regular.png",
+                   resources);
 
   rc = bmfont_create(NULL, filename, &bmfont);
   if (rc)

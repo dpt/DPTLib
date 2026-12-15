@@ -6,7 +6,7 @@
 
 or this:
 
-![DPT-Digits Font](../resources/bmfonts/DPT-Digits/Regular.png)
+![DPT-Digits Font](../resources/bmfonts/DPT-Digits/10/Regular.png)
 
 or even this:
 
@@ -133,7 +133,7 @@ Returns the font's cell width, cell height, ascent and descent (any may be `NULL
 
 ## Font families
 
-Fonts live one level down, grouped by family: `resources/bmfonts/<Family>/<Style>.png`, with the `.map` sidecar beside it. Every font has a directory, even a family of one (`Tiny/Regular.png`). A sized cut of a design is its own family (`DPT-Digits` and `DPT-DigitsLg`), because size is not a style axis.
+Fonts live one level down, grouped by family: `resources/bmfonts/<Family>/<Style>.png`, with the `.map` sidecar beside it. Every font has a directory, even a family of one (`Tiny/Regular.png`). A family with more than one size keeps each size in a subdirectory named for its pixel height: `DPT-Digits/10/Regular.png` and `DPT-Digits/20/Regular.png`. A sized face's label is `Family/Size Style`, e.g. `DPT-Digits/20 Bold`.
 
 A style name is an optional weight followed by an optional `Italic`, so `Bold.png`, `Italic.png` and `Bold-Italic.png` are all valid. The weights follow the CSS `font-weight` names, lightest first: `Thin` (or `Hairline`), `ExtraLight` (`UltraLight`), `Light`, `Regular` (`Normal`), `Medium`, `SemiBold` (`DemiBold`), `Bold`, `ExtraBold` (`UltraBold`), `Black` (`Heavy`) and `ExtraBlack` (`UltraBlack`). A `-` may separate the weight from `Italic`, and any `-` inside the weight is ignored (`Extra-Bold`). A name with no recognised weight counts as `Regular`. Faces sort by weight, then upright before italic.
 

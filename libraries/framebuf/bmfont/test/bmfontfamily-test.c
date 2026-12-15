@@ -246,6 +246,13 @@ static result_t test_sizes(const char *resources)
                                      sizeof(label_path)) == result_OK &&
        strcmp(label_path, italic16->path) == 0;
 
+  /* and a face's label is built the same way */
+  ok = ok && bmfontfamily_face_label("Sized", italic16, label_path,
+                                     sizeof(label_path)) == result_OK &&
+       strcmp(label_path, "Sized/16 Italic") == 0;
+  ok = ok && bmfontfamily_face_label("Sized", italic16, label_path, 8) ==
+       result_BUFFER_OVERFLOW;
+
   bmfontfamily_destroy(family);
 
   if (!ok)

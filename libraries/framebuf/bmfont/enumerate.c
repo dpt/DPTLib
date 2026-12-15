@@ -46,13 +46,9 @@ static result_t bmfont_enumerate_entry(const char *leaf, void *opaque)
   for (i = 0; i < bmfontfamily_count(family); i++)
   {
     face = bmfontfamily_face(family, i);
-    /* "Family/Size Style": bmfontfamily_label_path turns it into a path */
-    if (face->size > 0)
-      snprintf(name, sizeof(name), "%s/%d %s", bmfontfamily_name(family),
-               face->size, face->style);
-    else
-      snprintf(name, sizeof(name), "%s %s", bmfontfamily_name(family),
-               face->style);
+    /* a label that does not fit is cut short, not dropped */
+    (void) bmfontfamily_face_label(bmfontfamily_name(family), face, name,
+                                   sizeof(name));
 
     rc = ctx->fn(name, face->path, ctx->opaque);
     if (rc != result_OK)

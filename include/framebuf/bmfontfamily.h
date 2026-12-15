@@ -125,6 +125,22 @@ result_t bmfontfamily_label_path(const char *dir,
                                  size_t      cap);
 
 /**
+ * Build a face's "Family Style" label, or "Family/Size Style" for a sized
+ * face, as bmfont_enumerate() reports it.
+ *
+ * \param[in]  family  Family name, e.g. "DPT-Digits".
+ * \param[in]  face    Face of that family.
+ * \param[out] label   Receives the label, e.g. "DPT-Digits/20 Bold".
+ * \param[in]  cap     Capacity of \p label.
+ * \return \ref result_OK on success, or \ref result_BUFFER_OVERFLOW if the
+ *         label does not fit.
+ */
+result_t bmfontfamily_face_label(const char         *family,
+                                 const bmfontface_t *face,
+                                 char               *label,
+                                 size_t              cap);
+
+/**
  * Read the weight and slant from a style name such as "Bold-Italic".
  *
  * A style name is an optional weight then an optional "Italic". The weight

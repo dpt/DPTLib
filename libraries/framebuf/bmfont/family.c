@@ -376,6 +376,21 @@ result_t bmfontfamily_label_path(const char *dir,
   return result_OK;
 }
 
+result_t bmfontfamily_face_label(const char         *family,
+                                 const bmfontface_t *face,
+                                 char               *label,
+                                 size_t              cap)
+{
+  int n;
+
+  if (face->size > 0)
+    n = snprintf(label, cap, "%s/%d %s", family, face->size, face->style);
+  else
+    n = snprintf(label, cap, "%s %s", family, face->style);
+
+  return (n < 0 || (size_t) n >= cap) ? result_BUFFER_OVERFLOW : result_OK;
+}
+
 void bmfontfamily_destroy(bmfontfamily_t *family)
 {
   int i;
