@@ -5,9 +5,10 @@
  *
  * A block of text, plain or Markdown, wrapped to a width and drawn in a
  * bitmap font. Markdown is reduced to plain text plus styled spans by
- * mdspans_parse. Each span is drawn in a fixed tint, bold, italic and bold
- * italic spans in their own face, where there is one. Lines break
- * at each newline as well as wrapping at spaces.
+ * mdspans_parse. Bold, italic and bold italic spans are drawn in their own
+ * face, where there is one, in the caller's colour. Any other span, or one
+ * whose face is absent, is drawn in a fixed tint. Lines break at each
+ * newline as well as wrapping at spaces.
  *
  * The caller owns the fonts and sets the public fields directly. The layout
  * is cached and redone only when the text, a font, the spacing, the

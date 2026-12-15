@@ -25,26 +25,51 @@ static colour_t mdtext_span_colour(mdspans_style_t style)
   }
 }
 
+/* the style's own face, or NULL if the style has none or it is absent */
+static bmfont_t *mdtext_style_face(const mdtext_t *mdtext,
+                                   mdspans_style_t style)
+{
+  switch (style)
+  {
+  case mdspans_BOLD:        return mdtext->bold;
+  case mdspans_ITALIC:      return mdtext->italic;
+  case mdspans_BOLD_ITALIC: return mdtext->bold_italic;
+  default:                  return NULL;
+  }
+}
+
 /* the face a run is drawn in: a bold, italic or bold italic span's in its
  * own face where there is one, everything else in the regular face. A bold
  * italic span with no bold italic face falls back to italic, then bold. */
 static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
                                  const mdspan_t *span)
 {
-  if (span != NULL && span->style == mdspans_BOLD && mdtext->bold != NULL)
-    return mdtext->bold;
-  if (span != NULL && span->style == mdspans_ITALIC && mdtext->italic != NULL)
-    return mdtext->italic;
-  if (span != NULL && span->style == mdspans_BOLD_ITALIC)
+  bmfont_t *face;
+
+  if (span == NULL)
+    return mdtext->font;
+  face = mdtext_style_face(mdtext, span->style);
+  if (face != NULL)
+    return face;
+  if (span->style == mdspans_BOLD_ITALIC)
   {
-    if (mdtext->bold_italic != NULL)
-      return mdtext->bold_italic;
     if (mdtext->italic != NULL)
       return mdtext->italic;
     if (mdtext->bold != NULL)
       return mdtext->bold;
   }
   return mdtext->font;
+}
+
+/* the colour a run is drawn in: a span in its own face needs no tint, so
+ * only a span without one is tinted */
+static colour_t mdtext_run_colour(const mdtext_t *mdtext,
+                                  const mdspan_t *span,
+                                  colour_t        fg)
+{
+  if (span == NULL || mdtext_style_face(mdtext, span->style) != NULL)
+    return fg;
+  return mdtext_span_colour(span->style);
 }
 
 /* Split off the next run of up to len bytes at byte offset off of the text:
@@ -343,7 +368,7 @@ void mdtext_draw(mdtext_t *mdtext,
     {
       span = mdtext_run(mdtext, off + cursor, len - cursor, &run_len);
       bmfont_draw(mdtext_run_font(mdtext, span), scr, str + cursor, run_len,
-                  span != NULL ? mdtext_span_colour(span->style) : fg, bg,
+                  mdtext_run_colour(mdtext, span, fg), bg,
                   &mdtext->spacing, &pos, &pos);
       cursor += run_len;
     }
