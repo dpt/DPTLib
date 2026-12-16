@@ -429,6 +429,21 @@ result_t bitmap_extract(const alloc_t  *alloc,
                         bitmap_t       *dst);
 
 /**
+ * Make `view` a view of the area `box` of `src`. The view shares the pixels
+ * and palette of `src`, and keeps its rowbytes. Do not free the view's
+ * blocks. Writing to the view writes to `src`.
+ *
+ * \param[in]  src  Bitmap to view.
+ * \param[in]  box  Area to view, wholly within `src` and not empty. For a
+ *                  sub-byte format `box->x0` must fall on a byte boundary.
+ * \param[out] view Bitmap to initialise as the view.
+ * \return \ref result_OK on success, \ref result_BAD_ARG for a box outside
+ *         `src` or empty, or \ref result_NOT_SUPPORTED for a compressed
+ *         `src` or a sub-byte box not starting on a byte.
+ */
+result_t bitmap_view(const bitmap_t *src, const box_t *box, bitmap_t *view);
+
+/**
  * Make `dst` a copy of `src` flipped or turned by `orient`: same format,
  * with its own newly allocated pixels and (for a paletted format) palette.
  * Its rows are packed with no padding. The caller frees `dst->base` and

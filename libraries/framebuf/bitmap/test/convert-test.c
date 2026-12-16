@@ -768,6 +768,48 @@ Failure:
   return 0;
 }
 
+static int test_view(void)
+{
+  unsigned int  px[3][5];
+  unsigned char p4[2][3] = { { 0x21, 0x43, 0x65 }, { 0x87, 0xA9, 0xCB } };
+  bitmap_t      src;
+  bitmap_t      view;
+  int           x, y;
+
+  printf("test: view\n");
+
+  /* a 3x2 view of a 5x3 bitmap shares its pixels and stride */
+  for (y = 0; y < 3; y++)
+    for (x = 0; x < 5; x++)
+      px[y][x] = (unsigned int) (y * 10 + x);
+  bitmap_init(NULL, &src, SIZE2D(4, 3), pixelfmt_bgra8888, 5 * 4, NULL, px);
+  if (bitmap_view(&src, &(box_t) { 1, 1, 4, 3 }, &view) != result_OK)
+    FAIL("view");
+  if (view.base != &px[1][1] || view.size.w != 3 || view.size.h != 2 ||
+      view.rowbytes != 5 * 4 || view.format != pixelfmt_bgra8888)
+    FAIL("view geometry");
+
+  /* outside and empty boxes are refused */
+  if (bitmap_view(&src, &(box_t) { 1, 1, 5, 3 }, &view) != result_BAD_ARG)
+    FAIL("view outside");
+  if (bitmap_view(&src, &(box_t) { 2, 1, 2, 3 }, &view) != result_BAD_ARG)
+    FAIL("view empty");
+
+  /* p4: a byte start is a byte offset, an odd start is refused */
+  bitmap_init(NULL, &src, SIZE2D(6, 2), pixelfmt_p4, 3, NULL, p4);
+  if (bitmap_view(&src, &(box_t) { 2, 1, 5, 2 }, &view) != result_OK ||
+      view.base != &p4[1][1])
+    FAIL("view p4");
+  if (bitmap_view(&src, &(box_t) { 1, 0, 3, 1 }, &view) !=
+      result_NOT_SUPPORTED)
+    FAIL("view p4 odd start");
+
+  return 1;
+
+Failure:
+  return 0;
+}
+
 static int test_orient(void)
 {
   static const unsigned int want[orient__LIMIT][6] =
@@ -1213,6 +1255,7 @@ result_t bitmap_convert_test(const char *resources)
       !test_create() ||
       !test_clone() ||
       !test_extract() ||
+      !test_view() ||
       !test_orient() ||
       !test_fill_pattern() ||
       !test_flood_fill() ||

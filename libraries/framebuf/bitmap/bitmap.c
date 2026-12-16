@@ -1206,6 +1206,31 @@ result_t bitmap_extract(const alloc_t  *alloc,
   return rc;
 }
 
+result_t bitmap_view(const bitmap_t *src, const box_t *box, bitmap_t *view)
+{
+  int log2bpp;
+
+  if (bitmap_is_compressed(src))
+    return result_NOT_SUPPORTED;
+
+  if (box->x0 < 0 || box->y0 < 0 ||
+      box->x1 > src->size.w || box->y1 > src->size.h || box_is_empty(box))
+    return result_BAD_ARG;
+
+  /* a sub-byte format must start on a byte: no shifting */
+  log2bpp = pixelfmt_log2bpp(src->format);
+  if (((box->x0 << log2bpp) & 7) != 0)
+    return result_NOT_SUPPORTED;
+
+  *view        = *src;
+  view->base   = (char *) src->base + (size_t) box->y0 * src->rowbytes +
+                 ((box->x0 << log2bpp) >> 3);
+  view->size.w = box->x1 - box->x0;
+  view->size.h = box->y1 - box->y0;
+
+  return result_OK;
+}
+
 result_t bitmap_orient(const alloc_t  *alloc,
                        const bitmap_t *src,
                        orient_t        orient,
