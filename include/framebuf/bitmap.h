@@ -65,6 +65,26 @@ result_t bitmap_init(const alloc_t  *alloc,
                      void           *base);
 
 /**
+ * Initialise a bitmap structure with its own newly allocated pixels, all
+ * zero. Its rows are packed with no padding. The caller frees `bm->base` and
+ * `bm->palette` through `alloc`.
+ *
+ * \param[in]  alloc   Allocator for the pixels and palette copy, or NULL.
+ * \param[out] bm      Bitmap to initialise.
+ * \param[in]  size    Width and height of the bitmap in pixels, both
+ *                     positive.
+ * \param[in]  fmt     Pixel format of the bitmap.
+ * \param[in]  palette Palette of the bitmap, copied in, or NULL.
+ * \return \ref result_OK on success, \ref result_BAD_ARG for an empty size,
+ *         or \ref result_OOM if out of memory.
+ */
+result_t bitmap_create(const alloc_t  *alloc,
+                       bitmap_t       *bm,
+                       size2d_t        size,
+                       pixelfmt_t      fmt,
+                       const colour_t *palette);
+
+/**
  * Replace a bitmap's palette, reusing its existing palette buffer when one
  * is already allocated and it is large enough. A no-op returning \ref
  * result_OK for formats with no palette (log2bpp > 3).

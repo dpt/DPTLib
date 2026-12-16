@@ -305,6 +305,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/effects/equalise.c
     libraries/framebuf/effects/expand.c
     libraries/framebuf/effects/grey.c
+    libraries/framebuf/effects/invert.c
     libraries/framebuf/effects/layout.c
     libraries/framebuf/effects/remap.c
     libraries/framebuf/effects/sharpen.c

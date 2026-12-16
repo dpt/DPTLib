@@ -31,6 +31,42 @@ result_t bitmap_init(const alloc_t  *alloc,
   return bitmap_set_palette(alloc, bm, palette);
 }
 
+result_t bitmap_create(const alloc_t  *alloc,
+                       bitmap_t       *bm,
+                       size2d_t        size,
+                       pixelfmt_t      fmt,
+                       const colour_t *palette)
+{
+  result_t rc;
+  int      rowbytes;
+  size_t   bytes;
+  void    *pixels;
+
+  assert(bm);
+
+  if (alloc == NULL)
+    alloc = &alloc_default;
+
+  if (size.w <= 0 || size.h <= 0)
+    return result_BAD_ARG;
+
+  rowbytes = ((size.w << pixelfmt_log2bpp(fmt)) + 7) >> 3;
+  bytes    = (size_t) rowbytes * (size_t) size.h;
+  pixels   = alloc->malloc(bytes);
+  if (pixels == NULL)
+    return result_OOM;
+
+  memset(pixels, 0, bytes);
+  rc = bitmap_init(alloc, bm, size, fmt, rowbytes, palette, pixels);
+  if (rc != result_OK)
+  {
+    alloc->free(pixels);
+    bm->base = NULL;
+  }
+
+  return rc;
+}
+
 void bitmap_destroy(const alloc_t *alloc, bitmap_t *bm)
 {
   if (bm == NULL)

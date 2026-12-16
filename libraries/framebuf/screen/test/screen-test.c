@@ -578,6 +578,72 @@ static result_t test_fill_pattern(void)
 
 /* ----------------------------------------------------------------------- */
 
+/* a ring (a box less a smaller one) gives rows of two runs; the clip cuts
+ * its right side */
+static result_t test_fill_region(void)
+{
+  static testscreen_t ts;
+
+  const int back = (int) (pixelfmt_bgrx8888_t) BACKGROUND;
+
+  box_t     outer = { 4, 4, 20, 20 };
+  box_t     inner = { 8, 8, 16, 16 };
+  region_t *a;
+  region_t *b;
+  region_t *ring;
+  colour_t  red;
+  int       fg;
+
+  a    = NULL;
+  b    = NULL;
+  ring = NULL;
+  red  = colour_rgb(255, 0, 0);
+
+  if (region_from_box(NULL, &outer, &a) != result_OK ||
+      region_from_box(NULL, &inner, &b) != result_OK ||
+      region_subtract(NULL, a, b, &ring) != result_OK)
+  {
+    printf("screen: fill_region: no region\n");
+    goto failure;
+  }
+
+  testscreen_init(&ts);
+  screen_fill_region(&ts.scr, NULL, red);
+  if (ts.pixels[0] != BACKGROUND)
+  {
+    printf("screen: fill_region drew a NULL region\n");
+    goto failure;
+  }
+
+  ts.scr.clip = (box_t) { 0, 0, 18, HEIGHT };
+  screen_fill_region(&ts.scr, ring, red);
+  fg = (int) ts.pixels[4 * WIDTH + 4];
+  if (fg == back ||
+      (int) ts.pixels[10 * WIDTH + 4]  != fg ||
+      (int) ts.pixels[10 * WIDTH + 17] != fg ||
+      (int) ts.pixels[10 * WIDTH + 10] != back ||
+      (int) ts.pixels[10 * WIDTH + 18] != back ||
+      (int) ts.pixels[3 * WIDTH + 4]   != back ||
+      (int) ts.pixels[20 * WIDTH + 4]  != back)
+  {
+    printf("screen: fill_region wrong\n");
+    goto failure;
+  }
+
+  region_destroy(a);
+  region_destroy(b);
+  region_destroy(ring);
+  return result_TEST_PASSED;
+
+failure:
+  region_destroy(a);
+  region_destroy(b);
+  region_destroy(ring);
+  return result_TEST_FAILED;
+}
+
+/* ----------------------------------------------------------------------- */
+
 static result_t test_fill_checks(void)
 {
   static testscreen_t ts;
@@ -3885,6 +3951,7 @@ result_t screen_test(const char *resources)
     test_ninepatch,
     test_tiled,
     test_tiled_dithered,
+    test_fill_region,
     test_fill_pattern,
     test_fill_checks,
     test_fill_linear_gradient,

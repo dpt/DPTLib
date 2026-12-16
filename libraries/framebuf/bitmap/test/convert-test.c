@@ -592,6 +592,53 @@ Failure:
   return 0;
 }
 
+static int test_create(void)
+{
+  colour_t             pal[256];
+  bitmap_t             bm;
+  const unsigned char *p;
+  int                  i;
+
+  printf("test: create\n");
+
+  if (bitmap_create(NULL, &bm, SIZE2D(0, 4), pixelfmt_y8, NULL) !=
+      result_BAD_ARG)
+    FAIL("create empty");
+
+  /* sub-byte rows round up to a whole byte */
+  mk_palette(pal);
+  if (bitmap_create(NULL, &bm, SIZE2D(5, 3), pixelfmt_p4, pal) != result_OK)
+    FAIL("create p4");
+  p = bm.base;
+  for (i = 0; i < 9 && p[i] == 0; i++)
+    ;
+  if (bm.rowbytes != 3 || i != 9 || bm.format != pixelfmt_p4 ||
+      bm.palette == NULL || memcmp(bm.palette, pal, 16 * sizeof(*pal)) != 0)
+  {
+    free(bm.base);
+    free(bm.palette);
+    FAIL("create p4 contents");
+  }
+  free(bm.base);
+  free(bm.palette);
+
+  if (bitmap_create(NULL, &bm, SIZE2D(3, 2), pixelfmt_bgra8888, NULL) !=
+      result_OK)
+    FAIL("create bgra8888");
+  if (bm.rowbytes != 12 || bm.palette != NULL || bm.size.w != 3 ||
+      bm.size.h != 2)
+  {
+    free(bm.base);
+    FAIL("create bgra8888 contents");
+  }
+  free(bm.base);
+
+  return 1;
+
+Failure:
+  return 0;
+}
+
 static int test_clone(void)
 {
   colour_t     pal[256];
@@ -1163,6 +1210,7 @@ result_t bitmap_convert_test(const char *resources)
       !test_convert_y8() ||
       !test_convert_in_place() ||
       !test_convert_p8_alpha() ||
+      !test_create() ||
       !test_clone() ||
       !test_extract() ||
       !test_orient() ||

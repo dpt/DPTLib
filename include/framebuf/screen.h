@@ -177,6 +177,19 @@ void screen_fill_square(screen_t *scr,
 void screen_fill_hline(screen_t *scr, int x, int y, int w, colour_t colour);
 
 /**
+ * Fills every pixel of a region.
+ *
+ * Pixels are written, not blended. Clipped to the screen's clip region.
+ *
+ * \param[in] scr     Screen to draw upon.
+ * \param[in] region  Region to fill, or NULL for none.
+ * \param[in] colour  Colour of the fill.
+ */
+void screen_fill_region(screen_t       *scr,
+                        const region_t *region,
+                        colour_t        colour);
+
+/**
  * Fills a box with a repeating 8x8 pattern.
  *
  * A plain pattern paints every pixel in the box, set bits taking

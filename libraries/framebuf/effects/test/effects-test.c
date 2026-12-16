@@ -296,6 +296,41 @@ static result_t test_grey_clear(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_invert(void)
+{
+  bitmap_t      src, dst;
+  unsigned int  a[STRIDE * H], b[STRIDE * H];
+  unsigned char m[3 * 2];
+
+  if (make(&src, a, pixelfmt_bgra8888) != result_OK ||
+      make(&dst, b, pixelfmt_bgra8888) != result_OK)
+    FAIL("bad bitmap");
+
+  /* the colour inverts; alpha stays */
+  fill(a, 0x40FF8000u);
+  if (effects_invert_apply(&src, &dst) != result_OK)
+    FAIL("invert failed");
+  if (b[0] != 0x40007FFFu)
+    FAIL("invert gave %08x", b[0]);
+
+  /* a y8 mask in place: one row of three, then padding left alone */
+  m[0] = 0;
+  m[1] = 200;
+  m[2] = 255;
+  m[3] = 7;
+  bitmap_init(NULL, &src, SIZE2D(3, 1), pixelfmt_y8, 4, NULL, m);
+  if (effects_invert_apply(&src, &src) != result_OK)
+    FAIL("invert y8 failed");
+  if (m[0] != 255 || m[1] != 55 || m[2] != 0 || m[3] != 7)
+    FAIL("invert y8 gave %d %d %d %d", m[0], m[1], m[2], m[3]);
+
+  /* the formats must match */
+  if (effects_invert_apply(&src, &dst) != result_BAD_ARG)
+    FAIL("invert y8 into bgra8888 accepted");
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_levels(void)
 {
   bitmap_t     src, dst;
@@ -547,6 +582,7 @@ result_t effects_test(const char *resources)
       test_sharpen() != result_TEST_PASSED ||
       test_blend() != result_TEST_PASSED ||
       test_grey_clear() != result_TEST_PASSED ||
+      test_invert() != result_TEST_PASSED ||
       test_levels() != result_TEST_PASSED ||
       test_histogram() != result_TEST_PASSED ||
       test_tonemap() != result_TEST_PASSED ||

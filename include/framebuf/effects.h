@@ -215,6 +215,19 @@ result_t effects_expand_apply(const bitmap_t *src,
 result_t effects_grey_apply(const bitmap_t *src, bitmap_t *dst);
 
 /**
+ * Invert a bitmap: each level v becomes 255 - v. A 32bpp bitmap keeps each
+ * pixel's alpha. A y8 bitmap, such as a mask, has its one level inverted.
+ *
+ * `src` and `dst` may be the same bitmap.
+ *
+ * \param[in]  src Source bitmap, of a 32bpp format or y8.
+ * \param[out] dst Destination bitmap, of the same size and format.
+ * \return \ref result_OK on success, \ref result_BAD_ARG for unsuitable
+ *         bitmaps.
+ */
+result_t effects_invert_apply(const bitmap_t *src, bitmap_t *dst);
+
+/**
  * Apply a tone map to a bitmap.
  *
  * All four bytes of each pixel are mapped; the alpha table is linear unless
