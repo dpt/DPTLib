@@ -6,10 +6,65 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `framebuf/paint.h`: strokes, nozzle brushes, wobbly strokes, pixel-perfect
+  pencil lines, spray, rectangles, ellipses, paths and flood fills on any
+  `screen_t`, y8 masks included. Each operation returns its dirty box,
+  clipped to the screen's clip. `bitmap_flood_fill` accepts `pixelfmt_y8`.
+- y8 grey bitmaps as a drawing target. Screen blends, bitmap blits and
+  bmfont reach y8, and a grey drawn on y8 equals the luma of the same grey
+  drawn on bgrx8888. A y8 source draws as an opaque grey. `colour_get_luma`
+  is public, and `colour_to_pixel` maps a colour to its luma for y8.
+  `bitmap_convert` converts y8 to and from the 32bpp 8888 formats,
+  `bitmap_save_png` writes greyscale PNGs and `bitmap_load_deep` to y8 takes
+  the luma of any image.
+- `effects_blur_apply` and sharpen work on y8 bitmaps, so masks can be
+  feathered.
+- `effects_blend_mask` blends two bitmaps by a y8 mask:
+  `a + (b - a) * m / 255` per pixel.
+- `effects_invert_apply` inverts y8 masks and 32bpp bitmaps, keeping alpha.
+- `region_from_threshold` makes the region of an 8bpp mask's pixels that
+  reach a threshold.
+- `screen_fill_region` fills every run of a region, clipped to the screen.
+- `bitmap_create` allocates a bitmap with its own zeroed, packed pixels.
+- `bitmap_view` makes a bitmap that views an area of another and shares its
+  pixels, palette and rowbytes.
+- `filetype_from_path` looks up a filetype by the extension of a path's
+  leafname.
+- Font families can keep each size in a subdirectory named for its pixel
+  height, e.g. `DPT-Digits/20/Regular.png`. Faces carry their size and sort
+  by it first. Add `bmfontfamily_find_sized`, `bmfontfamily_size_count`,
+  `bmfontfamily_size`, `bmfontfamily_nearest_size` and
+  `bmfontfamily_face_label`. `bmfont_enumerate` labels a sized face
+  `Family/Size Style`. A family with no size folders has the one size 0.
+- `bmfontfamily_weight_t` takes the CSS font-weight names and their aliases
+  (ExtraLight, SemiBold, ExtraBold, ExtraBlack, Hairline, Normal, DemiBold,
+  Heavy and so on). `bmfontfamily_parse_style` is public, and
+  `bmfontfamily_style_cmp` orders styles by weight then slant.
+- `mdtext_t` has an italic face and a bold italic face. `mdspans_parse`
+  turns `***text***` into an `mdspans_BOLD_ITALIC` span. A bold italic span
+  falls back to the italic, then the bold, then the regular face.
+- Fonts: Dune Script Bold, DPT-Digits Italic and Bold Italic, and a quick
+  RISC-OS-SystemTall Bold.
+
+### Changed
+
+- DPT-Digits moves to `DPT-Digits/10` and the DPT-DigitsLg family to
+  `DPT-Digits/20`.
+- The BoldItalic fonts are renamed Bold-Italic. A style name may put a `-`
+  between its weight and Italic. BoldItalic still parses.
+- DPT-Digits: better baselines, backtick, plus and equals.
+
 ### Fixed
 
 - `screen_copy_bitmap_faded` draws a 32bpp source with no alpha channel as
   opaque. It took the padding byte for alpha, so the image could vanish.
+- bmfont draws 16 px wide glyphs that start at an even x on 4bpp screens.
+  Every other such glyph vanished.
+- mdtext draws a styled span in its own face in the caller's colour. The
+  fixed tint stays for a span whose face is absent.
+- `bitmap_load_jpeg` no longer draws a `-Wclobbered` warning from GCC.
 
 ## [0.13.0] - 2026-12-10
 
