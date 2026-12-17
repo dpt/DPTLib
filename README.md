@@ -55,6 +55,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`framebuf/dither.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/dither.h) — error-diffusion dithering to a palette {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/dither.md)}
 - [`framebuf/effects.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/effects.h) — bitmap effects {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/effects.md)}
 - [`framebuf/octree.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/octree.h) — octree colour quantiser {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/octree.md)}
+- [`framebuf/paint.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/paint.h) — strokes, brushes, spray, shapes, paths and flood fills on any screen
 - [`framebuf/palettes.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/palettes.h) — standard colour palettes
 - [`framebuf/pattern.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pattern.h) — 8x8 repeating fill pattern
 - [`framebuf/pixelfmt.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pixelfmt.h) — pixel formats
@@ -72,6 +73,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
   - [`framebuf/span-rgba8888.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span-rgba8888.h) — plotting methods for RGBA8888
   - [`framebuf/span-rgbx8888.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span-rgbx8888.h) — plotting methods for RGBx8888
   - [`framebuf/span-xbgr8888.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span-xbgr8888.h) — plotting methods for XBGR8888
+  - [`framebuf/span-y8.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span-y8.h) — plotting methods for Y8 grey
 - [`framebuf/tonemap.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/tonemap.h) — per-channel tone maps
 - [`framebuf/wu.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/wu.h) — Wu's colour quantiser {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/wu.md)}
 
