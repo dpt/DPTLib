@@ -1,0 +1,23 @@
+# RISC-OS-System/Regular -- cmap for Regular.png (see docs/framebuf/bmfont.md)
+# The RISC OS System font, from the Kernel's s/vdu/vdufontl1: Copyright 1996
+# Acorn Computers Ltd, under the Apache License, Version 2.0.
+# Cells are RISC OS Latin-1 codes &20..&FF. Cells &83, &84 and &87..&8B hold
+# RISC OS-only glyphs with no Unicode equivalent, so are left unmapped.
+U+0020..U+007E  0     # printable ASCII
+U+00A0..U+00FF  128   # Latin-1 Supplement
+U+0152..U+0153  122   # OE ligatures
+U+0174..U+0175  97    # W with circumflex (&81, &82)
+U+0176..U+0177  101   # Y with circumflex (&85, &86)
+U+2013..U+2014  119   # en and em dashes
+U+2018..U+2019  112   # single quotes
+U+201C..U+201E  116   # double quotes
+U+2020..U+2021  124   # daggers
+U+2022          111   # bullet
+U+2026          108   # ellipsis
+U+2030          110   # per mille
+U+2039..U+203A  114   # single angle quotes
+U+20AC          96    # euro
+U+2122          109   # trade mark
+U+2212          121   # minus
+U+2588          95    # full block (&7F)
+U+FB01..U+FB02  126   # fi and fl ligatures
