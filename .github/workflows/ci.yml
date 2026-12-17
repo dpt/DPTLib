@@ -15,6 +15,11 @@ jobs:
           - { name: "Ubuntu build",  os: "ubuntu-latest",  install: "",                                configure: "" }
           - { name: "Windows build", os: "windows-latest", install: "vcpkg install libpng libjpeg-turbo pkgconf", configure: "--toolchain=\"$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake\"" }
           - { name: "macOS build",   os: "macos-latest",   install: "brew install jpeg-turbo",         configure: "" }
+        # macOS runners are scarce: queued jobs were cancelled unstarted.
+        # Build Release only there; the other types run on Ubuntu and Windows.
+        exclude:
+          - { config: { name: "macOS build" }, build_type: Debug }
+          - { config: { name: "macOS build" }, build_type: MinSizeRel }
     defaults:
       run:
         shell: bash
