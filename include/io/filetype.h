@@ -32,6 +32,9 @@ filetype_t;
 /** Markdown has no allocated RISC OS filetype yet; this is a placeholder in
  *  the user range (&100-&3FF) until RISC OS Open allocates one. */
 #define filetype_RISCOS_MARKDOWN 0x1D0
+/** A ZX Spectrum screen: a 6912-byte dump of the screen memory, ".scr". Also
+ *  a placeholder in the user range. */
+#define filetype_RISCOS_ZXSCREEN 0x1D1
 
 /** Unknown/data filetype: RISC OS &FFD, no host extension. */
 extern const filetype_t filetype_DATA;

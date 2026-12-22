@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   glyphs a font lacks, for measuring, caret placement and drawing. ASCII never
   falls back. `bmfontcache_set_fallback` does the same for every font in a
   cache.
+- `io/filetype.h`: `filetype_RISCOS_ZXSCREEN`, the type of ZX Spectrum screens
+  (`.scr`). It uses `&1D1` as a placeholder.
 - `io/path.h`: `path_join` joins a directory and a leaf with the host
   separator, leaving a leaf that holds a `.` alone.
 - `resources/bmfonts/Exile`: Exile Regular, covering ASCII except the backtick,

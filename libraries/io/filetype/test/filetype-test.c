@@ -122,6 +122,21 @@ static result_t test_markdown_round_trip(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_zxscreen_round_trip(void)
+{
+  filetype_t t;
+
+  t = filetype_from_path("Manic.SCR");
+  if (t.riscos != filetype_RISCOS_ZXSCREEN)
+    return result_TEST_FAILED;
+
+  t = filetype_from_riscos(filetype_RISCOS_ZXSCREEN);
+  if (strcmp(t.ext, "scr") != 0 || strcmp(t.name, "ZXScreen") != 0)
+    return result_TEST_FAILED;
+
+  return result_TEST_PASSED;
+}
+
 /* An unrecognised RISC OS number is carried through unchanged rather than
  * being silently rewritten to filetype_DATA's own number -- round-tripping
  * a number the table doesn't know must not lose it. */
@@ -177,6 +192,7 @@ result_t filetype_test(const char *resources)
     test_from_riscos_ends,
     test_from_ext_alias,
     test_markdown_round_trip,
+    test_zxscreen_round_trip,
     test_from_riscos_unknown,
     test_set_off_riscos,
     test_set_null_path
