@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `framebuf/bmfont.h`: `bmfont_set_fallback` names a font that supplies the
+  glyphs a font lacks, for measuring, caret placement and drawing. ASCII never
+  falls back. `bmfontcache_set_fallback` does the same for every font in a
+  cache.
+- `resources/bmfonts/Exile`: Exile Regular, covering ASCII except the backtick,
+  plus the pound sign.
+- `resources/bmfonts/SF-Embers`: a Bold face.
+- `resources/bmfonts/DPT-Digits`: the Regular faces at sizes 10 and 20 map all
+  of Latin-1. The other faces gain a pound sign.
+
+### Changed
+
+- `resources/bmfonts/Symbols`: the up arrow is redrawn and the unused cells are
+  gone, so glyph indices change. Codepoints are unchanged.
+
+### Fixed
+
+- `resources/bmfonts/Symbols`: the glyphs sit on the correct baseline.
+
 ## [0.14.0] - 2026-12-17
 
 ### Added
