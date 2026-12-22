@@ -4,24 +4,23 @@
 # for Shift in menu shortcuts). Blank cells are left unmapped. Cells 17-20
 # (window pictograms) and 29 have no obvious codepoint so stay ASCII-only.
 U+0020..U+0027  0
-U+002A          10
-U+002C..U+002E  12
-U+0031..U+0034  17
-U+0036          22
-U+003C..U+003E  28
-U+21E7          8     # upwards white arrow (Shift, in menu shortcuts)
-U+2336          22    # APL I-beam (text cursor)
-U+25A0          1     # black square
-U+25B6          30    # black right-pointing triangle
-U+25C0          28    # black left-pointing triangle
-U+25C6          0     # black diamond
-U+25C9          5     # fisheye (radio button on)
-U+25CB          4     # white circle (radio button off)
-U+25CF          2     # black circle
-U+2610          6     # ballot box
-U+2611          7     # ballot box with check
-U+2713          10    # check mark
-U+274F          3     # lower right drop-shadowed white square
-U+1F4A3         12    # bomb
-U+1F4BE         14    # floppy disk
-U+1F5CE         13    # document
+U+002A          8
+U+002C..U+002E  9
+U+0031..U+0034  12
+U+0036          16
+U+003C..U+003E  17
+U+21E7          20
+U+2336          16
+U+25A0          1
+U+25B6          19
+U+25C0          17
+U+25C6          0
+U+25C9          5
+U+25CB          4
+U+25CF          2
+U+2610..U+2611  6
+U+2713          8
+U+274F          3
+U+1F4A3         9
+U+1F4BE         11
+U+1F5CE         10
