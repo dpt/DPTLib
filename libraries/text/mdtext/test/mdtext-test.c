@@ -37,16 +37,21 @@ result_t mdtext_test(const char *resources)
                               "over several lines at this width.";
   static const char unbroken[] = "abcdefghijklmnopqrstuvwxyz";
   static const char italic[]   = "*wide*";
+  static const char sizes[]    = "a\n# Big\nb `code`\nc";
 
   result_t      rc;
   char          dir[DPTLIB_MAXPATH];
   bmfont_t     *font;
   bmfont_t     *bold;
+  bmfont_t     *big;
   mdtext_t      mdtext;
   unsigned int *pixels;
   screen_t      scr;
   int           ok;
   int           lh;
+  int           bigh;
+  int           ascent;
+  int           bigascent;
   point_t       caret;
   point_t       caret2;
   int           index;
@@ -54,6 +59,7 @@ result_t mdtext_test(const char *resources)
 
   font   = NULL;
   bold   = NULL;
+  big    = NULL;
   pixels = NULL;
   memset(&mdtext, 0, sizeof(mdtext));
 
@@ -65,10 +71,14 @@ result_t mdtext_test(const char *resources)
   rc = bmfont_create(NULL, pathf("%s/Bold.png", dir), &bold);
   if (rc != result_OK)
     goto exit;
+  rc = bmfont_create(NULL, pathf("%s/resources/bmfonts/DPT-Digits/20/Bold.png",
+                                 resources), &big);
+  if (rc != result_OK)
+    goto exit;
 
-  mdtext.font    = font;
-  mdtext.bold    = bold;
-  mdtext.leading = 2;
+  mdtext.font                = font;
+  mdtext.faces[mdspans_BOLD] = bold;
+  mdtext.leading             = 2;
 
   rc = result_TEST_FAILED;
 
@@ -110,13 +120,40 @@ result_t mdtext_test(const char *resources)
     goto exit;
 
   /* an italic span is measured in the italic face: bold stands in for one */
-  mdtext.italic = bold;
+  mdtext.faces[mdspans_ITALIC] = bold;
   if (mdtext_set(&mdtext, italic, (int) strlen(italic), 1) != result_OK ||
       mdtext_layout(&mdtext, W) != result_OK ||
       !mdtext_caret_pos(&mdtext, 4, &caret) ||
       caret.x != (int) bmfont_caret_x(bold, "wide", 4, NULL))
     goto exit;
-  mdtext.italic = NULL;
+  mdtext.faces[mdspans_ITALIC] = NULL;
+
+  /* a taller header face makes its own line taller, and only that line; the
+   * code face is measured too */
+  mdtext.faces[mdspans_HEADER1] = big;
+  mdtext.faces[mdspans_CODE]    = bold;
+  bmfont_get_info(font, NULL, NULL, &ascent, NULL);
+  bmfont_get_info(big, NULL, &bigh, &bigascent, NULL);
+  if (mdtext_set(&mdtext, sizes, (int) strlen(sizes), 1) != result_OK ||
+      mdtext_layout(&mdtext, W) != result_OK ||
+      mdtext_nlines(&mdtext) != 4 ||
+      mdtext_height(&mdtext) != 3 * lh + bigh + mdtext.leading ||
+      !mdtext_caret_pos(&mdtext, 2, &caret) || caret.y != lh + bigascent ||
+      !mdtext_caret_pos(&mdtext, 6, &caret) ||
+      caret.y != lh + bigh + mdtext.leading + ascent ||
+      !mdtext_find_caret(&mdtext, POINT(0, lh + bigh), &index) || index != 2 ||
+      !mdtext_find_caret(&mdtext, POINT(0, lh + bigh + mdtext.leading),
+                         &index) || index != 6)
+    goto exit;
+
+  /* new leading moves the lines without other changes */
+  mdtext.leading = 5;
+  if (mdtext_layout(&mdtext, W) != result_OK ||
+      mdtext_height(&mdtext) != 3 * (lh + 3) + bigh + 5)
+    goto exit;
+  mdtext.leading                = 2;
+  mdtext.faces[mdspans_HEADER1] = NULL;
+  mdtext.faces[mdspans_CODE]    = NULL;
 
   /* Markdown: markers stripped, spans found, long lines wrapped */
   if (mdtext_set(&mdtext, md, (int) strlen(md), 1) != result_OK ||
@@ -137,8 +174,8 @@ result_t mdtext_test(const char *resources)
 
   /* right alignment indents a short line by the space left over */
   mdtext.align = mdtext_ALIGN_RIGHT;
-  if (mdtext_layout(&mdtext, W) != result_OK || mdtext.dx[0] <= 0 ||
-      mdtext.dx[1] != 0)
+  if (mdtext_layout(&mdtext, W) != result_OK || mdtext.rows[0].dx <= 0 ||
+      mdtext.rows[1].dx != 0)
     goto exit;
 
   /* drawing inks the first line but nothing below the clip */
@@ -160,6 +197,7 @@ result_t mdtext_test(const char *resources)
 exit:
   free(pixels);
   mdtext_free(&mdtext);
+  bmfont_destroy(big);
   bmfont_destroy(bold);
   bmfont_destroy(font);
   return rc;

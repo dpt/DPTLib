@@ -5,14 +5,17 @@
  *
  * A block of text, plain or Markdown, wrapped to a width and drawn in a
  * bitmap font. Markdown is reduced to plain text plus styled spans by
- * mdspans_parse. Bold, italic and bold italic spans are drawn in their own
- * face, where there is one, in the caller's colour. Any other span, or one
- * whose face is absent, is drawn in a fixed tint. Lines break at each
- * newline as well as wrapping at spaces.
+ * mdspans_parse. A span is drawn in its style's own face, where there is
+ * one, in the caller's colour. A span whose face is absent is drawn in a
+ * fixed tint. Lines break at each newline as well as wrapping at spaces.
+ *
+ * The faces can differ in size. The runs of a line share a baseline, and the
+ * line is as tall as its tallest face, but never shorter than a line of the
+ * regular face.
  *
  * The caller owns the fonts and sets the public fields directly. The layout
- * is cached and redone only when the text, a font, the spacing, the
- * alignment or the wrap width changes, so mdtext_layout is cheap to call
+ * is cached and redone only when the text, a font, the spacing, the leading,
+ * the alignment or the wrap width changes, so mdtext_layout is cheap to call
  * once per redraw.
  */
 
@@ -43,19 +46,28 @@ typedef enum mdtext_align
 }
 mdtext_align_t;
 
+/** Where one laid-out line goes. Private to mdtext. */
+typedef struct mdtext_row
+{
+  int dx;     /* indent for the alignment */
+  int y;      /* top, relative to the first line's */
+  int ascent; /* top to baseline */
+  int height; /* including the leading */
+}
+mdtext_row_t;
+
 typedef struct mdtext
 {
   /* set by the caller; changes take effect at the next mdtext_layout */
-  bmfont_t        *font;        /* regular face, borrowed */
-  bmfont_t        *bold;        /* bold face, borrowed, or NULL */
-  bmfont_t        *italic;      /* italic face, borrowed, or NULL */
-  bmfont_t        *bold_italic; /* bold italic face, borrowed, or NULL */
+  bmfont_t        *font;    /* regular face, borrowed */
+  bmfont_t        *faces[mdspans__LIMIT]; /* each style's face, indexed by
+                                             mdspans_style_t, borrowed, or
+                                             NULL */
   bmfont_spacing_t spacing;
   mdtext_align_t   align;
-  int              leading;     /* pixels between lines */
-  const alloc_t   *alloc;       /* or NULL for the default; set before the
-                                   first mdtext_set and keep until
-                                   mdtext_free */
+  int              leading; /* pixels between lines */
+  const alloc_t   *alloc;   /* or NULL for the default; set before the first
+                               mdtext_set and keep until mdtext_free */
 
   /* private */
   char            *text;
@@ -63,15 +75,14 @@ typedef struct mdtext
   int              nspans;
   int              span_cursor;
   bmtext_line_t   *lines;
-  int             *dx;
+  mdtext_row_t    *rows;
   int              nlines;
   int              laid_wrap;
   bmfont_t        *laid_font;
-  bmfont_t        *laid_bold;
-  bmfont_t        *laid_italic;
-  bmfont_t        *laid_bold_italic;
+  bmfont_t        *laid_faces[mdspans__LIMIT];
   bmfont_spacing_t laid_spacing;
   mdtext_align_t   laid_align;
+  int              laid_leading;
 }
 mdtext_t;
 
@@ -101,9 +112,17 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width);
 int mdtext_nlines(const mdtext_t *mdtext);
 
 /**
- * \return The height of one line in pixels, including the leading.
+ * \return The height of a line of the regular face in pixels, including the
+ *         leading. Every line of plain text is this tall. A Markdown line
+ *         that holds a taller face is taller: see mdtext_height.
  */
 int mdtext_line_height(const mdtext_t *mdtext);
+
+/**
+ * \return The height of all the laid-out lines in pixels, including the
+ *         leading after each.
+ */
+int mdtext_height(const mdtext_t *mdtext);
 
 /**
  * Draw the laid-out lines that cross scr->clip, the first line's top-left at

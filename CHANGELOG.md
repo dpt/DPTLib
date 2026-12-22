@@ -21,9 +21,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `resources/bmfonts/SF-Embers`: a Bold face.
 - `resources/bmfonts/DPT-Digits`: the Regular faces at sizes 10 and 20 map all
   of Latin-1. The other faces gain a pound sign.
+- `text/mdtext.h`: every Markdown style, each header level and code included,
+  can have its own face. The faces can differ in size: a line is as tall as
+  its tallest face. `mdtext_height` gives the height of all the lines.
 
 ### Changed
 
+- **Breaking:** `text/mdspans.h`: `mdspans_HEADER` is split by level into
+  `mdspans_HEADER1` to `mdspans_HEADER6`.
+- **Breaking:** `text/mdtext.h`: `faces[]`, indexed by `mdspans_style_t`,
+  replaces the `bold`, `italic` and `bold_italic` fields of `mdtext_t`.
+  `mdtext_line_height` is now the height of a line of the regular face only.
 - `resources/bmfonts/Symbols`: the up arrow is redrawn and the unused cells are
   gone, so glyph indices change. Codepoints are unchanged.
 

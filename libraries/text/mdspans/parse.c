@@ -49,19 +49,21 @@ static void add_span(mdspans_out_t  *out,
 }
 
 /* *p is at a line start's "#": if it opens an ATX header, step past the "# "
- * prefix and return non-zero */
+ * prefix and return its level, 1 to 6. Else return zero. */
 static int header_prefix(const char **p, const char *end)
 {
   const char *q;
+  int         level;
 
   q = *p;
   while (q < end && *q == '#')
     q++;
-  if (q == *p || q - *p > 6 || q >= end || *q != ' ')
+  level = (int) (q - *p);
+  if (level < 1 || level > 6 || q >= end || *q != ' ')
     return 0;
 
   *p = q + 1;
-  return 1;
+  return level;
 }
 
 /* *p is at "***", "**", "*", "_" or "`": if it closes on the same line, append the
@@ -135,6 +137,7 @@ result_t mdspans_parse(const alloc_t *alloc,
   const char     *end;
   mdspans_state_t state;
   int             line_start;
+  int             level;
 
   if (alloc == NULL)
     alloc = &alloc_default;
@@ -159,18 +162,20 @@ result_t mdspans_parse(const alloc_t *alloc,
   end        = md + mdlen;
   state      = mdspans_STATE_LINE_START;
   line_start = 0;
+  level      = 0;
 
   while (p < end)
   {
     if (state == mdspans_STATE_LINE_START)
     {
-      state = (*p == '#' && header_prefix(&p, end)) ? mdspans_STATE_HEADER
-                                                    : mdspans_STATE_BODY;
+      level = header_prefix(&p, end);
+      state = level > 0 ? mdspans_STATE_HEADER : mdspans_STATE_BODY;
     }
     else if (*p == '\n')
     {
       if (state == mdspans_STATE_HEADER && line_start < out.textlen)
-        add_span(&out, line_start, out.textlen - line_start, mdspans_HEADER);
+        add_span(&out, line_start, out.textlen - line_start,
+                 (mdspans_style_t) (mdspans_HEADER1 + level - 1));
       out.text[out.textlen++] = *p++;
       line_start = out.textlen;
       state      = mdspans_STATE_LINE_START;
@@ -188,7 +193,8 @@ result_t mdspans_parse(const alloc_t *alloc,
   }
 
   if (state == mdspans_STATE_HEADER && line_start < out.textlen)
-    add_span(&out, line_start, out.textlen - line_start, mdspans_HEADER);
+    add_span(&out, line_start, out.textlen - line_start,
+             (mdspans_style_t) (mdspans_HEADER1 + level - 1));
 
   out.text[out.textlen] = '\0';
 

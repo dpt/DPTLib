@@ -17,30 +17,17 @@ static colour_t mdtext_span_colour(mdspans_style_t style)
 {
   switch (style)
   {
-  case mdspans_HEADER:      return colour_rgb(0x20, 0x60, 0xd0);
   case mdspans_BOLD:        return colour_rgb(0xd0, 0x20, 0x20);
   case mdspans_ITALIC:      return colour_rgb(0x20, 0x90, 0x40);
+  case mdspans_CODE:        return colour_rgb(0x90, 0x40, 0xc0);
   case mdspans_BOLD_ITALIC: return colour_rgb(0xd0, 0x70, 0x20);
-  default:                  return colour_rgb(0x90, 0x40, 0xc0);
+  default:                  return colour_rgb(0x20, 0x60, 0xd0); /* headers */
   }
 }
 
-/* the style's own face, or NULL if the style has none or it is absent */
-static bmfont_t *mdtext_style_face(const mdtext_t *mdtext,
-                                   mdspans_style_t style)
-{
-  switch (style)
-  {
-  case mdspans_BOLD:        return mdtext->bold;
-  case mdspans_ITALIC:      return mdtext->italic;
-  case mdspans_BOLD_ITALIC: return mdtext->bold_italic;
-  default:                  return NULL;
-  }
-}
-
-/* the face a run is drawn in: a bold, italic or bold italic span's in its
- * own face where there is one, everything else in the regular face. A bold
- * italic span with no bold italic face falls back to italic, then bold. */
+/* the face a run is drawn in: a span's in its own face where there is one,
+ * everything else in the regular face. A bold italic span with no bold
+ * italic face falls back to italic, then bold. */
 static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
                                  const mdspan_t *span)
 {
@@ -48,17 +35,14 @@ static bmfont_t *mdtext_run_font(const mdtext_t *mdtext,
 
   if (span == NULL)
     return mdtext->font;
-  face = mdtext_style_face(mdtext, span->style);
-  if (face != NULL)
-    return face;
-  if (span->style == mdspans_BOLD_ITALIC)
+  face = mdtext->faces[span->style];
+  if (face == NULL && span->style == mdspans_BOLD_ITALIC)
   {
-    if (mdtext->italic != NULL)
-      return mdtext->italic;
-    if (mdtext->bold != NULL)
-      return mdtext->bold;
+    face = mdtext->faces[mdspans_ITALIC];
+    if (face == NULL)
+      face = mdtext->faces[mdspans_BOLD];
   }
-  return mdtext->font;
+  return face != NULL ? face : mdtext->font;
 }
 
 /* the colour a run is drawn in: a span in its own face needs no tint, so
@@ -67,7 +51,7 @@ static colour_t mdtext_run_colour(const mdtext_t *mdtext,
                                   const mdspan_t *span,
                                   colour_t        fg)
 {
-  if (span == NULL || mdtext_style_face(mdtext, span->style) != NULL)
+  if (span == NULL || mdtext->faces[span->style] != NULL)
     return fg;
   return mdtext_span_colour(span->style);
 }
@@ -197,6 +181,53 @@ static int mdtext_layout_lines(mdtext_t      *mdtext,
   return nlines;
 }
 
+/* Set line i's ascent and height from the tallest ascent and descent of its
+ * faces. The regular face always counts, so that a line of a smaller face
+ * keeps the usual pitch. */
+static void mdtext_row_metrics(mdtext_t *mdtext, int i)
+{
+  const bmtext_line_t *line;
+  bmfont_t            *font;
+  int                  height;
+  int                  ascent;
+  int                  above;
+  int                  below;
+  int                  cursor;
+  const mdspan_t      *span;
+  int                  run_len;
+
+  line = &mdtext->lines[i];
+
+  bmfont_get_info(mdtext->font, NULL, &height, &ascent, NULL);
+  above = ascent;
+  below = height - ascent;
+
+  for (cursor = 0; cursor < line->len; cursor += run_len)
+  {
+    span = mdtext_run(mdtext, (int) (line->str - mdtext->text) + cursor,
+                      line->len - cursor, &run_len);
+    font = mdtext_run_font(mdtext, span);
+    bmfont_get_info(font, NULL, &height, &ascent, NULL);
+    above = MAX(above, ascent);
+    below = MAX(below, height - ascent);
+  }
+
+  mdtext->rows[i].ascent = above;
+  mdtext->rows[i].height = above + below + mdtext->leading;
+}
+
+/* the line holding y, or the nearest one. There must be a line. */
+static int mdtext_row_at(const mdtext_t *mdtext, int y)
+{
+  int i;
+
+  for (i = 0; i < mdtext->nlines - 1; i++)
+    if (y < mdtext->rows[i + 1].y)
+      break;
+
+  return i;
+}
+
 /* ----------------------------------------------------------------------- */
 
 static const alloc_t *mdtext_alloc(const mdtext_t *mdtext)
@@ -242,7 +273,8 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
   int            relaid;
   size_t         max;
   bmtext_line_t *lines;
-  int           *dx;
+  mdtext_row_t  *rows;
+  int            y;
   int            i;
   int            split;
   bmfont_width_t width;
@@ -253,9 +285,8 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
   alloc  = mdtext_alloc(mdtext);
   relaid = 0;
   if (mdtext->lines == NULL || wrap_width != mdtext->laid_wrap ||
-      mdtext->font != mdtext->laid_font || mdtext->bold != mdtext->laid_bold ||
-      mdtext->italic != mdtext->laid_italic ||
-      mdtext->bold_italic != mdtext->laid_bold_italic ||
+      mdtext->font != mdtext->laid_font ||
+      memcmp(mdtext->faces, mdtext->laid_faces, sizeof(mdtext->faces)) != 0 ||
       memcmp(&mdtext->spacing, &mdtext->laid_spacing,
              sizeof(mdtext->spacing)) != 0)
   {
@@ -263,38 +294,42 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
      * so strlen + 1 bounds the count */
     max   = strlen(mdtext->text) + 1;
     lines = alloc->malloc(max * sizeof(*lines));
-    dx    = alloc->malloc(max * sizeof(*dx));
-    if (lines == NULL || dx == NULL)
+    rows  = alloc->malloc(max * sizeof(*rows));
+    if (lines == NULL || rows == NULL)
     {
       alloc->free(lines);
-      alloc->free(dx);
+      alloc->free(rows);
       return result_OOM;
     }
 
     alloc->free(mdtext->lines);
-    alloc->free(mdtext->dx);
+    alloc->free(mdtext->rows);
     mdtext->lines  = lines;
-    mdtext->dx     = dx;
+    mdtext->rows   = rows;
     mdtext->nlines = mdtext_layout_lines(mdtext, wrap_width, lines, (int) max);
 
-    mdtext->laid_wrap        = wrap_width;
-    mdtext->laid_font        = mdtext->font;
-    mdtext->laid_bold        = mdtext->bold;
-    mdtext->laid_italic      = mdtext->italic;
-    mdtext->laid_bold_italic = mdtext->bold_italic;
-    mdtext->laid_spacing     = mdtext->spacing;
-    relaid                   = 1;
+    mdtext->laid_wrap    = wrap_width;
+    mdtext->laid_font    = mdtext->font;
+    memcpy(mdtext->laid_faces, mdtext->faces, sizeof(mdtext->faces));
+    mdtext->laid_spacing = mdtext->spacing;
+    relaid               = 1;
   }
 
-  if (!relaid && mdtext->align == mdtext->laid_align)
+  if (!relaid && mdtext->align == mdtext->laid_align &&
+      mdtext->leading == mdtext->laid_leading)
     return result_OK;
 
-  /* per-line indent for the alignment; a line wider than the wrap width (a
-   * single unbreakable word) measures as the wrap width, so it stays at the
-   * left edge */
+  /* stack the lines, and indent each for the alignment; a line wider than
+   * the wrap width (a single unbreakable word) measures as the wrap width,
+   * so it stays at the left edge */
+  y = 0;
   for (i = 0; i < mdtext->nlines; i++)
   {
-    mdtext->dx[i] = 0;
+    mdtext_row_metrics(mdtext, i);
+    mdtext->rows[i].y  = y;
+    mdtext->rows[i].dx = 0;
+    y += mdtext->rows[i].height;
+
     if (mdtext->align == mdtext_ALIGN_LEFT || mdtext->lines[i].len == 0)
       continue; /* bmfont_measure refuses an empty run */
 
@@ -302,11 +337,12 @@ result_t mdtext_layout(mdtext_t *mdtext, int wrap_width)
                        &split, &width, mdtext) != result_OK)
       continue;
 
-    mdtext->dx[i] = wrap_width - width;
+    mdtext->rows[i].dx = wrap_width - width;
     if (mdtext->align == mdtext_ALIGN_CENTRE)
-      mdtext->dx[i] /= 2;
+      mdtext->rows[i].dx /= 2;
   }
-  mdtext->laid_align = mdtext->align;
+  mdtext->laid_align   = mdtext->align;
+  mdtext->laid_leading = mdtext->leading;
 
   return result_OK;
 }
@@ -325,44 +361,46 @@ int mdtext_line_height(const mdtext_t *mdtext)
   return height + mdtext->leading;
 }
 
+int mdtext_height(const mdtext_t *mdtext)
+{
+  const mdtext_row_t *last;
+
+  if (mdtext_nlines(mdtext) == 0)
+    return 0;
+
+  last = &mdtext->rows[mdtext->nlines - 1];
+  return last->y + last->height;
+}
+
 void mdtext_draw(mdtext_t *mdtext,
                  screen_t *scr,
                  point_t   origin,
                  colour_t  fg,
                  colour_t  bg)
 {
-  int             line_height;
-  int             ascent;
-  int             first, last;
   int             i;
-  point_t         pos;
   const char     *str;
   int             len;
   int             off;
   int             cursor;
+  point_t         pos;
   const mdspan_t *span;
   int             run_len;
 
-  if (mdtext->lines == NULL)
+  if (mdtext->lines == NULL || mdtext->nlines == 0)
     return;
 
-  line_height = mdtext_line_height(mdtext);
-  bmfont_get_info(mdtext->font, NULL, NULL, &ascent, NULL);
-
   /* only the lines the clip touches */
-  first = (scr->clip.y0 - origin.y) / line_height;
-  last  = DIVIDE_ROUNDING_UP(scr->clip.y1 - origin.y, line_height);
-  first = CLAMP(first, 0, mdtext->nlines);
-  last  = CLAMP(last, first, mdtext->nlines);
-
-  for (i = first; i < last; i++)
+  for (i = mdtext_row_at(mdtext, scr->clip.y0 - origin.y);
+       i < mdtext->nlines && origin.y + mdtext->rows[i].y < scr->clip.y1;
+       i++)
   {
     str    = mdtext->lines[i].str;
     len    = mdtext->lines[i].len;
     off    = (int) (str - mdtext->text);
     cursor = 0;
-    pos.x  = origin.x + mdtext->dx[i];
-    pos.y  = origin.y + i * line_height + ascent;
+    pos.x  = origin.x + mdtext->rows[i].dx;
+    pos.y  = origin.y + mdtext->rows[i].y + mdtext->rows[i].ascent;
 
     while (cursor < len)
     {
@@ -377,7 +415,6 @@ void mdtext_draw(mdtext_t *mdtext,
 
 int mdtext_caret_pos(mdtext_t *mdtext, int index, point_t *pos)
 {
-  int             ascent;
   int             i;
   int             off;
   int             cursor;
@@ -389,8 +426,6 @@ int mdtext_caret_pos(mdtext_t *mdtext, int index, point_t *pos)
 
   if (mdtext->lines == NULL || mdtext->nlines == 0)
     return 0;
-
-  bmfont_get_info(mdtext->font, NULL, NULL, &ascent, NULL);
 
   index = CLAMP(index, 0, (int) strlen(mdtext->text));
 
@@ -427,8 +462,8 @@ int mdtext_caret_pos(mdtext_t *mdtext, int index, point_t *pos)
     cursor += run_len;
   }
 
-  pos->x = mdtext->dx[i] + x;
-  pos->y = i * mdtext_line_height(mdtext) + ascent;
+  pos->x = mdtext->rows[i].dx + x;
+  pos->y = mdtext->rows[i].y + mdtext->rows[i].ascent;
   return 1;
 }
 
@@ -450,11 +485,11 @@ int mdtext_find_caret(mdtext_t *mdtext, point_t pos, int *index)
   if (mdtext->lines == NULL || mdtext->nlines == 0)
     return 0;
 
-  i   = CLAMP(pos.y / mdtext_line_height(mdtext), 0, mdtext->nlines - 1);
+  i   = mdtext_row_at(mdtext, pos.y);
   str = mdtext->lines[i].str;
   len = mdtext->lines[i].len;
   off = (int) (str - mdtext->text);
-  x   = pos.x - mdtext->dx[i];
+  x   = pos.x - mdtext->rows[i].dx;
 
   /* skip the runs wholly left of x; the last run takes any x beyond it */
   cursor = 0;
@@ -495,12 +530,12 @@ void mdtext_free(mdtext_t *mdtext)
   alloc->free(mdtext->text);
   alloc->free(mdtext->spans);
   alloc->free(mdtext->lines);
-  alloc->free(mdtext->dx);
+  alloc->free(mdtext->rows);
   mdtext->text        = NULL;
   mdtext->spans       = NULL;
   mdtext->nspans      = 0;
   mdtext->span_cursor = 0;
   mdtext->lines       = NULL;
-  mdtext->dx          = NULL;
+  mdtext->rows        = NULL;
   mdtext->nlines      = 0;
 }

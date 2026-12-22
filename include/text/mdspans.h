@@ -7,10 +7,10 @@
  * styled runs lie in the result.
  *
  * ATX headers ("#" to "######" then a space, at a line start) style their
- * whole line. Elsewhere "***bold italic***", "**bold**", "*italic*",
- * "_italic_" and "`code`" style their contents. Inline markers must close on
- * the line they open on, else they are kept as literal text; within a header
- * they are stripped but not styled.
+ * whole line, by level. Elsewhere "***bold italic***", "**bold**",
+ * "*italic*", "_italic_" and "`code`" style their contents. Inline markers
+ * must close on the line they open on, else they are kept as literal text;
+ * within a header they are stripped but not styled.
  *
  * Nothing else (lists, links, nesting) is interpreted.
  */
@@ -28,14 +28,20 @@ extern "C"
 
 /* ----------------------------------------------------------------------- */
 
-/** The style of one span. */
+/** The style of one span. The header levels are consecutive. */
 typedef enum mdspans_style
 {
-  mdspans_HEADER,
+  mdspans_HEADER1, /**< "# " */
+  mdspans_HEADER2,
+  mdspans_HEADER3,
+  mdspans_HEADER4,
+  mdspans_HEADER5,
+  mdspans_HEADER6, /**< "###### " */
   mdspans_BOLD,
   mdspans_ITALIC,
   mdspans_CODE,
-  mdspans_BOLD_ITALIC
+  mdspans_BOLD_ITALIC,
+  mdspans__LIMIT
 }
 mdspans_style_t;
 

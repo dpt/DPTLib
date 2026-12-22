@@ -29,7 +29,9 @@ mdspans_case_t;
 static const mdspans_case_t cases[] =
 {
   { "# Title\nbody", 4, "Title\nbody", 1,
-    { { 0, 5, mdspans_HEADER } } },
+    { { 0, 5, mdspans_HEADER1 } } },
+  { "### c\n###### f", 4, "c\nf", 2,
+    { { 0, 1, mdspans_HEADER3 }, { 2, 1, mdspans_HEADER6 } } },
   { "a **b** *c* _d_ `e`", 4, "a b c d e", 4,
     { { 2, 1, mdspans_BOLD }, { 4, 1, mdspans_ITALIC },
       { 6, 1, mdspans_ITALIC }, { 8, 1, mdspans_CODE } } },
@@ -39,7 +41,7 @@ static const mdspans_case_t cases[] =
   /* unclosed on the line, or not a header: kept as is */
   { "*a\nb* #x ####### y", 4, "*a\nb* #x ####### y", 0, { { 0 } } },
   /* inline markers in a header are stripped, not styled */
-  { "## A **b**", 4, "A b", 1, { { 0, 3, mdspans_HEADER } } },
+  { "## A **b**", 4, "A b", 1, { { 0, 3, mdspans_HEADER2 } } },
   /* spans past maxspans are dropped, their markers still stripped */
   { "`a` `b`", 1, "a b", 1, { { 0, 1, mdspans_CODE } } },
 };
