@@ -178,6 +178,26 @@ static result_t test_parent(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_join(void)
+{
+#ifdef __riscos
+  static const char want[] = "a.b/png";
+  static const char leaf[] = "b/png";
+#else
+  static const char want[] = "a/b.png";
+  static const char leaf[] = "b.png";
+#endif
+
+  char out[sizeof(want)];
+
+  /* an exact fit succeeds and one byte less fails */
+  if (!path_join("a", leaf, out, sizeof(out)) || strcmp(out, want) != 0 ||
+      path_join("a", leaf, out, sizeof(out) - 1))
+    return result_TEST_FAILED;
+
+  return result_TEST_PASSED;
+}
+
 /* point HOME at a scratch directory so the real one is never touched */
 static result_t test_user_data(void)
 {
@@ -298,6 +318,7 @@ result_t path_test(const char *resources)
     test_leaf,
     test_is_full,
     test_parent,
+    test_join,
     test_user_data,
     test_scrap
   };

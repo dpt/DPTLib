@@ -231,6 +231,23 @@ int path_parent(const char *path, char *out, size_t cap)
   return 1;
 }
 
+int path_join(const char *dir, const char *leaf, char *out, size_t cap)
+{
+  int n;
+
+  assert(dir);
+  assert(leaf);
+  assert(out);
+
+#ifdef __riscos
+  n = snprintf(out, cap, "%s.%s", dir, leaf);
+#else
+  n = snprintf(out, cap, "%s/%s", dir, leaf);
+#endif
+
+  return n >= 0 && (size_t) n < cap;
+}
+
 /* 0 if nothing is at 'path', 1 for a file, 2 for a directory. SharedCLibrary
  * has no stat() so RISC OS asks OS_File 17, where an image file counts as a
  * file. */

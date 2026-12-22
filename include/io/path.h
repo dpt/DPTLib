@@ -95,6 +95,16 @@ int path_is_full(const char *path);
 int path_parent(const char *path, char *out, size_t cap);
 
 /**
+ * Writes 'dir' and 'leaf' joined by the host path separator ('/' on the
+ * desktop, '.' on RISC OS) into 'out' (capacity 'cap'). Unlike pathf, 'dir'
+ * is already in host form and neither part is rewritten, so a leaf holding a
+ * '.' (such as a directory listing's entry) is safe.
+ *
+ * \return Nonzero on success, zero if the path does not fit 'cap'.
+ */
+int path_join(const char *dir, const char *leaf, char *out, size_t cap);
+
+/**
  * Tests whether anything (a file or a directory) is at 'path'.
  *
  * \return Nonzero if 'path' exists, zero if not.
