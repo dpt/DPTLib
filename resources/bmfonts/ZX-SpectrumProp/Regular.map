@@ -1,0 +1,11 @@
+# ZX-Spectrum/Regular -- cmap for Regular.png (see docs/framebuf/bmfont.md)
+# The Sinclair ZX Spectrum character set, from &3D00 in the 48K ROM: Copyright
+# Amstrad plc, who permit redistribution of the ROMs but retain the copyright.
+# Cells are Spectrum codes &20..&7F. These match ASCII except that &5E is an up
+# arrow, &60 is a pound sign and &7F is a copyright sign. There is no backtick.
+U+0020..U+005F  0
+U+0061..U+007E  64
+U+00A0          0
+U+00A3          94
+U+00A9          95
+U+2191          62

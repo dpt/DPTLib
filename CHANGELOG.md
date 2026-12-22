@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `resources/bmfonts/Exile`: Exile Regular, covering ASCII except the backtick,
   plus the pound sign.
 - `resources/bmfonts/SF-Embers`: a Bold face.
+- `resources/bmfonts/ZX-Spectrum`: the ZX Spectrum ROM font, an 8×8 fixed-width
+  face covering ASCII except the backtick, plus the pound sign, copyright sign
+  and up arrow. As on the Spectrum, `^` draws as an up arrow.
 - `resources/bmfonts/DPT-Digits`: the Regular faces at sizes 10 and 20 map all
   of Latin-1. The other faces gain a pound sign.
 - `text/mdtext.h`: every Markdown style, each header level and code included,
