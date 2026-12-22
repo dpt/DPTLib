@@ -98,6 +98,9 @@ struct bmfont
                                        * advance width */
 
   bmfont_flags_t  flags;
+
+  bmfont_t       *fallback; /* borrowed; supplies glyphs this font lacks, or
+                             * NULL */
 };
 
 /* -------------------------------------------------------------------------- */
@@ -1354,6 +1357,13 @@ void bmfont_set_flags(bmfont_t *bmfont, bmfont_flags_t flags)
   bmfont->flags = flags;
 }
 
+void bmfont_set_fallback(bmfont_t *bmfont, bmfont_t *fallback)
+{
+  assert(bmfont);
+
+  bmfont->fallback = fallback;
+}
+
 void bmfont_get_info(bmfont_t *bmfont,
                      int      *width,
                      int      *height,
@@ -2122,9 +2132,35 @@ result_t bmfont_save_map(const bmfont_t *bmfont,
 
 /* -------------------------------------------------------------------------- */
 
-/* Decode the rune at text and resolve its glyph and advance. An unmapped
- * codepoint takes the notdef glyph, except below U+0020 where it's skipped:
- * gid -1, zero advance. Returns the bytes consumed. */
+/* Resolve codepoint to a glyph, returning the font which holds it: bmfont, or
+ * its fallback when only that maps the codepoint. A codepoint neither maps
+ * takes bmfont's notdef glyph, except below U+0020 where gid is -1. ASCII
+ * never falls back: symbol fonts key their pictograms on ASCII codes too. */
+static bmfont_t *bmfont_resolve(bmfont_t     *bmfont,
+                                unsigned long codepoint,
+                                int          *gid)
+{
+  *gid = bmfont_lookup(bmfont, codepoint);
+  if (*gid >= 0)
+    return bmfont;
+
+  if (bmfont->fallback != NULL && codepoint >= NELEMS(bmfont->ascii))
+  {
+    *gid = bmfont_lookup(bmfont->fallback, codepoint);
+    if (*gid >= 0)
+      return bmfont->fallback;
+  }
+
+  if (codepoint >= 0x20)
+    *gid = bmfont->notdef;
+
+  return bmfont;
+}
+
+/* Decode the rune at text and resolve its glyph (see bmfont_resolve) and
+ * advance. A skipped control character has gid -1 and zero advance. A
+ * monospaced font keeps its pitch over fallback glyphs. Returns the bytes
+ * consumed. */
 static int bmfont_next_rune(bmfont_t               *bmfont,
                             const char             *text,
                             int                     len,
@@ -2133,15 +2169,16 @@ static int bmfont_next_rune(bmfont_t               *bmfont,
                             int                    *gid,
                             bmfont_width_t         *advance)
 {
-  int n;
+  int       n;
+  bmfont_t *font;
 
   n    = utf8_decode(text, len, codepoint);
-  *gid = bmfont_lookup(bmfont, *codepoint);
-  if (*gid < 0 && *codepoint >= 0x20)
-    *gid = bmfont->notdef;
+  font = bmfont_resolve(bmfont, *codepoint, gid);
+  if (bmfont->flags & bmfont_FLAG_MONOSPACE)
+    font = bmfont;
 
   *advance = (*gid < 0) ? 0 :
-             bmfont_advance_for(bmfont, *gid, *codepoint, spacing);
+             bmfont_advance_for(font, *gid, *codepoint, spacing);
 
   return n;
 }
@@ -4083,15 +4120,19 @@ BMFONT_DRAWCHAR_16(bmfont_drawchar_16_4w_t, unsigned int,   0)
 
 #undef BMFONT_DRAWCHAR_16
 
-result_t bmfont_draw(bmfont_t               *bmfont,
-                     screen_t               *scr,
-                     const char             *text,
-                     int                     len,
-                     colour_t                fg,
-                     colour_t                bg,
-                     const bmfont_spacing_t *spacing,
-                     const point_t          *pos,
-                     point_t                *end_pos)
+/* Draw a run of text whose glyphs all come from bmfont, which is either owner
+ * or owner's fallback. owner, the font the caller is drawing in, sets the
+ * advances. */
+static result_t bmfont_draw_run(bmfont_t               *bmfont,
+                                bmfont_t               *owner,
+                                screen_t               *scr,
+                                const char             *text,
+                                int                     len,
+                                colour_t                fg,
+                                colour_t                bg,
+                                const bmfont_spacing_t *spacing,
+                                const point_t          *pos,
+                                point_t                *end_pos)
 {
   static bmfont_drawchar_t *const drawfns[6][3][2] =
   {
@@ -4173,13 +4214,15 @@ result_t bmfont_draw(bmfont_t               *bmfont,
 
   {
     int extra_per_char;
+    int widest;
 
     extra_per_char = spacing ?
       MAX(spacing->letter_spacing + spacing->word_spacing, 0) : 0;
+    widest         = (int) MAX(bmfont->charwidth, owner->charwidth);
 
     drawbox.x0 = top.x;
     drawbox.y0 = top.y;
-    drawbox.x1 = top.x + (bmfont->charwidth + extra_per_char) * len; /* worst-case estimate */
+    drawbox.x1 = top.x + (widest + extra_per_char) * len; /* worst-case estimate */
     drawbox.y1 = top.y + bmfont->charheight;
   }
 
@@ -4191,7 +4234,7 @@ result_t bmfont_draw(bmfont_t               *bmfont,
      * or the run after this one starts from a stale x and every
      * following run on the line shifts left by this run's width */
     if (end_pos)
-      *end_pos = POINT(pos->x + bmfont_text_width(bmfont, text, len, spacing),
+      *end_pos = POINT(pos->x + bmfont_text_width(owner, text, len, spacing),
                        pos->y);
 
     return result_OK; /* not visible */
@@ -4243,7 +4286,7 @@ result_t bmfont_draw(bmfont_t               *bmfont,
     bmfont_width_t advance;
     const void    *glyph;
 
-    n     = bmfont_next_rune(bmfont, text, len, spacing,
+    n     = bmfont_next_rune(owner, text, len, spacing,
                              &codepoint, &gid, &advance);
     text += n;
     len  -= n;
@@ -4348,8 +4391,91 @@ result_t bmfont_draw(bmfont_t               *bmfont,
   }
 
   if (end_pos)
-    *end_pos = POINT(x + bmfont_text_width(bmfont, text, len, spacing),
+    *end_pos = POINT(x + bmfont_text_width(owner, text, len, spacing),
                      pos->y); /* add any text left undrawn */
+
+  return result_OK;
+}
+
+/* The length of the run at the start of text whose glyphs all come from the
+ * same font, which is returned in font. */
+static int bmfont_run_length(bmfont_t   *bmfont,
+                             const char *text,
+                             int         len,
+                             bmfont_t  **font)
+{
+  int i;
+  int n;
+
+  *font = bmfont;
+  for (i = 0; i < len; i += n)
+  {
+    bmfont_t *f;
+
+    f = bmfont;
+    n = 1;
+    if ((unsigned char) text[i] >= NELEMS(bmfont->ascii))
+    {
+      unsigned long codepoint;
+      int           gid;
+
+      n = utf8_decode(text + i, len - i, &codepoint);
+      f = bmfont_resolve(bmfont, codepoint, &gid);
+    }
+
+    if (i == 0)
+      *font = f;
+    else if (f != *font)
+      break;
+  }
+
+  return i;
+}
+
+result_t bmfont_draw(bmfont_t               *bmfont,
+                     screen_t               *scr,
+                     const char             *text,
+                     int                     len,
+                     colour_t                fg,
+                     colour_t                bg,
+                     const bmfont_spacing_t *spacing,
+                     const point_t          *pos,
+                     point_t                *end_pos)
+{
+  result_t  rc;
+  point_t   at;
+  bmfont_t *font;
+  int       n;
+  colour_t  ground;
+
+  if (bmfont->fallback == NULL)
+    return bmfont_draw_run(bmfont, bmfont, scr, text, len, fg, bg, spacing,
+                           pos, end_pos);
+
+  for (at = *pos; len > 0; text += n, len -= n)
+  {
+    n      = bmfont_run_length(bmfont, text, len, &font);
+    ground = bg;
+
+    /* the fallback's cell can differ in height, so paint the ground to fit
+     * this font's cell, as for the text either side */
+    if (font != bmfont && colour_get_alpha(&bg) == 255)
+    {
+      screen_fill_rect(scr, at.x, at.y - bmfont->ascent,
+                       SIZE2D(bmfont_text_width(bmfont, text, n, spacing),
+                              (int) bmfont->charheight),
+                       bg);
+      ground = colour_rgba(0, 0, 0, 0);
+    }
+
+    rc = bmfont_draw_run(font, bmfont, scr, text, n, fg, ground, spacing, &at,
+                         &at);
+    if (rc)
+      return rc;
+  }
+
+  if (end_pos)
+    *end_pos = at;
 
   return result_OK;
 }

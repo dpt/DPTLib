@@ -2650,6 +2650,114 @@ static result_t bmfont_spread_test(const char *resources)
 
 /* ----------------------------------------------------------------------- */
 
+/* A codepoint only the fallback maps takes its glyph and advance; ASCII, and
+ * codepoints neither font maps, stay with the first font. The fallback's cell
+ * is taller, so its ground must still be cut to the first font's cell. */
+static result_t bmfont_fallback_test(const char *resources)
+{
+  enum { W = 40, H = 24, BASELINE = 14 };
+
+  static const char          sample[] = "A\xE2\x9C\x93" "A"; /* U+2713 */
+  static const unsigned long tick[]   = { '*', 0x2713 };
+
+  result_t            rc;
+  bmfont_t           *font;
+  bmfont_t           *symbols;
+  int                 ok;
+  colour_t            white;
+  colour_t            black;
+  bitmap_t            bm;
+  screen_t            scr;
+  pixelfmt_bgrx8888_t pixels[W * H];
+  pixelfmt_bgrx8888_t paper;
+  point_t             pos;
+  point_t             end_pos;
+  int                 x, y;
+  int                 ink;
+
+  NOT_USED(resources);
+
+  symbols = NULL;
+  rc = bmfont_create_blank(NULL, 8, 10, 7, 1, &font);
+  if (rc == result_OK)
+    rc = bmfont_add_rows(font, 1); /* reach 'A' */
+  if (rc == result_OK)
+    rc = bmfont_create_blank(NULL, 12, 14, 10, 1, &symbols);
+  if (rc == result_OK)
+    rc = bmfont_set_codepoints(symbols, 3, tick, NELEMS(tick));
+  if (rc == result_OK)
+    rc = bmfont_set_codepoints(font, '*' - ' ', NULL, 0);
+  if (rc)
+  {
+    bmfont_destroy(symbols);
+    bmfont_destroy(font);
+    return rc;
+  }
+
+  bmfont_set_advance(symbols, 3, 4);
+  bmfont_set_ink(symbols, 3, 1, 9, 1); /* just above the baseline */
+
+  /* caret_x is one less than the advance: 8 for the box, then 5 */
+  ok = bmfont_caret_x(font, sample + 1, 3, NULL) == 7;
+  bmfont_set_fallback(font, symbols);
+  ok = ok && bmfont_caret_x(font, sample + 1, 3, NULL) == 4 &&
+       bmfont_caret_x(font, "*", 1, NULL) == 7 &&
+       bmfont_caret_x(font, "\xE2\x9C\x94", 3, NULL) == 7 &&
+       bmfont_lookup(font, 0x2713) == -1;
+
+  white = colour_rgb(0xFF, 0xFF, 0xFF);
+  black = colour_rgb(0x00, 0x00, 0x00);
+  bitmap_init(NULL, &bm, SIZE2D(W, H), pixelfmt_bgrx8888,
+              W * (int) sizeof(pixels[0]), NULL, pixels);
+  bitmap_clear(&bm, black);
+  screen_for_bitmap(&scr, &bm);
+
+  /* black ground, white paper: the tick's one ink pixel is black again */
+  pos = POINT(2, BASELINE);
+  rc  = bmfont_draw(font, &scr, sample, (int) sizeof(sample) - 1, black, white,
+                    NULL, &pos, &end_pos);
+  ok  = ok && rc == result_OK && end_pos.x == pos.x + 8 + 5 + 8 &&
+        end_pos.y == pos.y;
+
+  ink = 0;
+  for (y = 0; y < H; y++)
+    for (x = 0; x < W; x++)
+    {
+      int inside;
+
+      inside = x >= pos.x && x < end_pos.x &&
+               y >= BASELINE - 7 && y < BASELINE + 3;
+      paper  = pixels[y * W + x] & 0x00FFFFFFu;
+      if (inside && paper == 0)
+      {
+        ink++;
+        ok = ok && x == pos.x + 8 + 1 && y == BASELINE - 1;
+      }
+      else if (!inside)
+      {
+        ok = ok && paper == 0;
+      }
+    }
+  ok = ok && ink == 1;
+
+  /* a monospaced font keeps its pitch */
+  bmfont_set_flags(font, bmfont_FLAG_MONOSPACE);
+  ok = ok && bmfont_caret_x(font, sample + 1, 3, NULL) ==
+             bmfont_caret_x(font, "A", 1, NULL);
+
+  bmfont_destroy(font);
+  bmfont_destroy(symbols);
+  if (!ok)
+  {
+    fprintf(stderr, "error: bmfont_set_fallback is wrong\n");
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+}
+
+/* ----------------------------------------------------------------------- */
+
 result_t bmfont_test(const char *resources)
 {
   static const struct
@@ -2726,6 +2834,10 @@ result_t bmfont_test(const char *resources)
     return rc;
 
   rc = bmfont_spread_test(resources);
+  if (rc != result_TEST_PASSED)
+    return rc;
+
+  rc = bmfont_fallback_test(resources);
   if (rc != result_TEST_PASSED)
     return rc;
 

@@ -117,6 +117,21 @@ void bmfont_destroy(bmfont_t *bmfont);
 void bmfont_set_flags(bmfont_t *bmfont, bmfont_flags_t flags);
 
 /**
+ * Set the font that supplies glyphs which \p bmfont lacks. Measuring, caret
+ * placement and drawing then all use the fallback's glyph and advance width
+ * for a codepoint that only the fallback maps, on the same baseline.
+ *
+ * ASCII codepoints never fall back, since a symbol font can key pictograms
+ * on them. The fallback's own fallback is not consulted. bmfont_lookup()
+ * still reports only \p bmfont's own glyphs.
+ *
+ * \param[in] bmfont    Bitmap font to modify.
+ * \param[in] fallback  Font to fall back to, or NULL for none. Borrowed: it
+ *                      must outlive \p bmfont or be unset first.
+ */
+void bmfont_set_fallback(bmfont_t *bmfont, bmfont_t *fallback);
+
+/**
  * Read the width, height, ascent and descent of the specified bitmap font.
  *
  * \param[in]  bmfont   Bitmap font to query.

@@ -65,4 +65,14 @@ result_t bmfontcache_acquire(bmfontcache_t *cache,
  */
 void bmfontcache_release(bmfontcache_t *cache, bmfont_t *bmfont);
 
+/**
+ * Set the fallback (see bmfont_set_fallback()) of every font in the cache,
+ * and of every font it loads from now on.
+ *
+ * \param[in] cache     Font cache to modify.
+ * \param[in] fallback  Font to fall back to, or NULL for none. Borrowed: it
+ *                      must outlive the cache or be unset first.
+ */
+void bmfontcache_set_fallback(bmfontcache_t *cache, bmfont_t *fallback);
+
 #endif /* DPTLIB_BMFONTCACHE_H */

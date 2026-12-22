@@ -23,6 +23,7 @@ struct bmfontcache
   bmfontcache_entry_t *entries;
   int                   used;
   int                   allocated;
+  bmfont_t             *fallback; /* borrowed; given to each font, or NULL */
 };
 
 /* ----------------------------------------------------------------------- */
@@ -138,6 +139,8 @@ result_t bmfontcache_acquire(bmfontcache_t *cache,
   entry->font     = font;
   entry->refcount = 1;
 
+  bmfont_set_fallback(font, cache->fallback);
+
   *bmfont = font;
 
   return result_OK;
@@ -162,4 +165,15 @@ void bmfontcache_release(bmfontcache_t *cache, bmfont_t *bmfont)
   array_delete_element(cache->entries, sizeof(*cache->entries), cache->used,
                        (int) (entry - cache->entries));
   cache->used--;
+}
+
+/* ----------------------------------------------------------------------- */
+
+void bmfontcache_set_fallback(bmfontcache_t *cache, bmfont_t *fallback)
+{
+  int i;
+
+  cache->fallback = fallback;
+  for (i = 0; i < cache->used; i++)
+    bmfont_set_fallback(cache->entries[i].font, fallback);
 }

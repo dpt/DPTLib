@@ -38,7 +38,7 @@ The PNG format above is unchanged. Unicode coverage is added by a TrueType-style
 - **Glyph IDs.** Every cell in the PNG is a glyph, numbered in reading order: glyph ID = row × 32 + column. Blank trailing cells count, so a PNG with R rows has 32 × R glyphs and an ID never depends on content.
 - **Unicode → glyph.** The cmap maps each codepoint to at most one glyph. Many codepoints may share a glyph (e.g. Latin A and Greek Alpha, or NBSP and space). Cells no codepoint reaches are ignored, so the PNG needn't be in any particular order.
 - **Presence.** The cmap alone decides which codepoints exist. A mapped cell with no advance-width (value 2) pixels is a legitimate zero-advance glyph, such as a combining mark (placing it over its base glyph is a runtime concern).
-- **Missing glyphs.** The glyph mapped from U+FFFD REPLACEMENT CHARACTER, if present, serves as .notdef. Otherwise the renderer draws a 1px hollow box as tall as the ascent, sitting on the baseline, and advances by the cell width. Unmapped codepoints below U+0020 are control characters: they draw nothing and advance nothing.
+- **Missing glyphs.** A codepoint the font lacks comes from its fallback font, if set (see [Fallback](#fallback)). Failing that, the glyph mapped from U+FFFD REPLACEMENT CHARACTER, if present, serves as .notdef. Otherwise the renderer draws a 1px hollow box as tall as the ascent, sitting on the baseline, and advances by the cell width. Unmapped codepoints below U+0020 are control characters: they draw nothing and advance nothing.
 
 ### The `.map` sidecar
 
@@ -70,7 +70,7 @@ The ascent and descent rows (see above) are read from the first cell that contai
 
 ### Out of scope for the format
 
-Coverage spanning several PNGs is a runtime concern: fonts are chained so that a glyph missing from one is taken from the next (e.g. GrongyUI falling back to Symbols). Wide (double-cell) glyphs belong in a separate font with a larger cell. Colour glyphs would need a different format.
+Coverage spanning several PNGs is a runtime concern: a glyph missing from one font is taken from its fallback (see [Fallback](#fallback)). Wide (double-cell) glyphs belong in a separate font with a larger cell. Colour glyphs would need a different format.
 
 ## Setup
 
@@ -131,6 +131,10 @@ void bmfont_get_info(bmfont_t *bmfont,
 
 Returns the font's cell width, cell height, ascent and descent (any may be `NULL` if not required).
 
+## Fallback
+
+`bmfont_set_fallback()` names a second font to supply the glyphs that a font lacks, e.g. GrongyUI falling back to Symbols. Measuring, caret placement and drawing all follow it. Fallback glyphs sit on the same baseline. The background still fills the first font's cell height. ASCII never falls back, because a symbol font can key pictograms on ASCII codes. A codepoint that neither font maps draws the first font's .notdef. `bmfontcache_set_fallback()` sets the fallback of every font in a cache, including those it loads later.
+
 ## Font families
 
 Fonts live one level down, grouped by family: `resources/bmfonts/<Family>/<Style>.png`, with the `.map` sidecar beside it. Every font has a directory, even a family of one (`Tiny/Regular.png`). A family with more than one size keeps each size in a subdirectory named for its pixel height: `DPT-Digits/10/Regular.png` and `DPT-Digits/20/Regular.png`. A sized face's label is `Family/Size Style`, e.g. `DPT-Digits/20 Bold`.
@@ -175,5 +179,5 @@ The writer puts the advance-width pixels at the left of each strip and draws the
 
 ## Limitations
 
-- There's no font fallback chain yet, so a missing glyph draws .notdef rather than coming from another font.
+- Font fallback is one level deep: a fallback font's own fallback is not consulted.
 - There's no tracking or kerning.
