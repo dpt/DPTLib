@@ -38,12 +38,13 @@ static void ninepatch_cell(bitmap_t       *cell,
 }
 
 /* Tile "cell" across "area" (a screen-space box), with the screen clip set to
- * the intersection of "area" and "saved". The draw origin starts at
- * (area->x0, area->y0) and steps by (stepx, stepy); a zero step means a single
- * row or column. Overhang past "area" is removed by the clip. */
+ * the intersection of "area" and "saved". Drawing starts at "origin", which is
+ * at or before the area's top left, and steps by (stepx, stepy); a zero step
+ * means a single row or column. Overhang past "area" is removed by the clip. */
 static void tile_area(screen_t       *scr,
                       const box_t    *saved,
                       const box_t    *area,
+                      point_t         origin,
                       const bitmap_t *cell,
                       int             stepx,
                       int             stepy)
@@ -64,10 +65,10 @@ static void tile_area(screen_t       *scr,
     int oy;
     int ox;
 
-    for (oy = area->y0; oy < area->y1;
+    for (oy = origin.y; oy < area->y1;
          oy += (stepy > 0) ? stepy : (area->y1 - oy))
     {
-      for (ox = area->x0; ox < area->x1;
+      for (ox = origin.x; ox < area->x1;
            ox += (stepx > 0) ? stepx : (area->x1 - ox))
         screen_copy_bitmap(scr, ox, oy, cell);
     }
@@ -86,6 +87,7 @@ result_t screen_copy_ninepatch(screen_t       *scr,
   int      pw, ph;
   int      midx, midy;
   int      lx, rx, ty, by;
+  int      farx, fary;
   bitmap_t cell;
 
   assert(src->size.w > 0 && src->size.w % 3 == 0);
@@ -112,6 +114,11 @@ result_t screen_copy_ninepatch(screen_t       *scr,
   ty = MIN(dst->y0 + ph, midy);
   by = MAX(dst->y1 - ph, midy);
 
+  /* Far cells stay against the destination's far edges however little of them
+   * shows, so that it is their inner part that is lost. */
+  farx = dst->x1 - pw;
+  fary = dst->y1 - ph;
+
   /* Fold "dst" into the saved clip once, so every tile_area call is bounded by
    * the destination rectangle as well as the caller's clip. An empty caller
    * clip means "no clipping", so in that case the bound is "dst" alone. */
@@ -127,19 +134,19 @@ result_t screen_copy_ninepatch(screen_t       *scr,
 
     ninepatch_cell(&cell, src, 0, 0, pw, ph);
     b.x0 = dst->x0; b.y0 = dst->y0; b.x1 = lx; b.y1 = ty;
-    tile_area(scr, &saved, &b, &cell, 0, 0);
+    tile_area(scr, &saved, &b, POINT(b.x0, b.y0), &cell, 0, 0);
 
     ninepatch_cell(&cell, src, 2, 0, pw, ph);
     b.x0 = rx; b.y0 = dst->y0; b.x1 = dst->x1; b.y1 = ty;
-    tile_area(scr, &saved, &b, &cell, 0, 0);
+    tile_area(scr, &saved, &b, POINT(farx, b.y0), &cell, 0, 0);
 
     ninepatch_cell(&cell, src, 0, 2, pw, ph);
     b.x0 = dst->x0; b.y0 = by; b.x1 = lx; b.y1 = dst->y1;
-    tile_area(scr, &saved, &b, &cell, 0, 0);
+    tile_area(scr, &saved, &b, POINT(b.x0, fary), &cell, 0, 0);
 
     ninepatch_cell(&cell, src, 2, 2, pw, ph);
     b.x0 = rx; b.y0 = by; b.x1 = dst->x1; b.y1 = dst->y1;
-    tile_area(scr, &saved, &b, &cell, 0, 0);
+    tile_area(scr, &saved, &b, POINT(farx, fary), &cell, 0, 0);
   }
 
   /* Edges. */
@@ -149,11 +156,11 @@ result_t screen_copy_ninepatch(screen_t       *scr,
 
     ninepatch_cell(&cell, src, 1, 0, pw, ph);
     b.x0 = lx; b.y0 = dst->y0; b.x1 = rx; b.y1 = ty;
-    tile_area(scr, &saved, &b, &cell, pw, 0);
+    tile_area(scr, &saved, &b, POINT(b.x0, b.y0), &cell, pw, 0);
 
     ninepatch_cell(&cell, src, 1, 2, pw, ph);
     b.x0 = lx; b.y0 = by; b.x1 = rx; b.y1 = dst->y1;
-    tile_area(scr, &saved, &b, &cell, pw, 0);
+    tile_area(scr, &saved, &b, POINT(b.x0, fary), &cell, pw, 0);
   }
   if (by > ty)
   {
@@ -161,11 +168,11 @@ result_t screen_copy_ninepatch(screen_t       *scr,
 
     ninepatch_cell(&cell, src, 0, 1, pw, ph);
     b.x0 = dst->x0; b.y0 = ty; b.x1 = lx; b.y1 = by;
-    tile_area(scr, &saved, &b, &cell, 0, ph);
+    tile_area(scr, &saved, &b, POINT(b.x0, b.y0), &cell, 0, ph);
 
     ninepatch_cell(&cell, src, 2, 1, pw, ph);
     b.x0 = rx; b.y0 = ty; b.x1 = dst->x1; b.y1 = by;
-    tile_area(scr, &saved, &b, &cell, 0, ph);
+    tile_area(scr, &saved, &b, POINT(farx, b.y0), &cell, 0, ph);
   }
 
   /* Centre. */
@@ -175,7 +182,7 @@ result_t screen_copy_ninepatch(screen_t       *scr,
 
     ninepatch_cell(&cell, src, 1, 1, pw, ph);
     b.x0 = lx; b.y0 = ty; b.x1 = rx; b.y1 = by;
-    tile_area(scr, &saved, &b, &cell, pw, ph);
+    tile_area(scr, &saved, &b, POINT(b.x0, b.y0), &cell, pw, ph);
   }
 
   scr->clip = orig_clip;

@@ -487,6 +487,23 @@ static result_t test_ninepatch(void)
     }
   }
 
+  /* Under two cells each way: the far corner keeps its outer edge. */
+  testscreen_init(&ts);
+  {
+    box_t tiny = { 10, 10, 10 + NP_CELL, 10 + NP_CELL };
+    int   outer;
+
+    outer = np_encode(&enc, 1, 2, 3);
+    srcbuf[NP_SRC * NP_SRC - 1] = 0xFF030201;
+    screen_copy_ninepatch(&ts.scr, &tiny, &src, 0);
+    np_make_src(&src, srcbuf);
+    if (np_at(&ts, tiny.x1 - 1, tiny.y1 - 1) != outer)
+    {
+      printf("screen: ninepatch far corner lost its outer edge\n");
+      return result_TEST_FAILED;
+    }
+  }
+
   /* NO_CENTRE: border drawn, interior stays background. */
   testscreen_init(&ts);
   screen_copy_ninepatch(&ts.scr, &dst, &src, screen_NINEPATCH_NO_CENTRE);
