@@ -84,7 +84,7 @@ The shipped header differs from the sketch below in these ways:
 - `STACK_VBOX`, `STACK_HBOX`, `STACK_LEAF`, `STACK_SPACER` (with `_EX` and
   `_GROUP` variants) build compact static tables.
 - Layout style for Wuss dialogues is in Wuss's
-  [`docs/windowing/wuss-layout.md`](https://github.com/dpt/Wuss/blob/main/docs/windowing/wuss-layout.md).
+  [`docs/core/wuss-layout.md`](https://github.com/dpt/Wuss/blob/main/docs/core/wuss-layout.md).
 
 ## Model
 
