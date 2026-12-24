@@ -93,4 +93,14 @@ result_t palettes_save_hex(const char     *filename,
                            const colour_t *palette,
                            int             n);
 
+/**
+ * Sort a palette for display: greys first, then the colours by hue from red.
+ * Hues are taken in bands of 30 degrees, and each band and the greys run
+ * from dark to light. Colours too weak for their hue to show count as greys.
+ *
+ * \param[in,out] palette Colours to sort.
+ * \param[in]     n       Number of colours, at most 256.
+ */
+void palettes_sort(colour_t *palette, int n);
+
 #endif /* PALETTES_H */

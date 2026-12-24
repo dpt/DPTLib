@@ -58,10 +58,19 @@ static result_t palettes_test_round_trip(const colour_t palette[3],
 
 result_t palettes_test(const char *resources)
 {
+  static const unsigned int sorted[8] =
+  {
+    0x000000, 0x828080, 0xFFFFFF, /* greys */
+    0x800000, 0xFF002A,           /* reds */
+    0x008000, 0x00FF00,           /* greens */
+    0x0000FF                      /* blue */
+  };
+
   colour_t palette[4];
   int      n;
   colour_t saved[3];
   int      i;
+  colour_t shuffled[8];
 
   NOT_USED(resources);
 
@@ -100,6 +109,16 @@ result_t palettes_test(const char *resources)
   if (palettes_load_hex("no/such/palette.hex", palette, 4, &n) !=
       result_FILE_NOT_FOUND)
     return result_TEST_FAILED;
+
+  /* sorted: greys, faint tints among them, then hues, each dark to light. A
+   * pinkish red of hue 350 bands with the reds, not after the blues */
+  for (i = 0; i < (int) NELEMS(sorted); i++)
+    shuffled[i] = colour_hex(sorted[(i * 3 + 5) % NELEMS(sorted)]);
+  palettes_sort(shuffled, NELEMS(shuffled));
+  for (i = 0; i < (int) NELEMS(sorted); i++)
+    if (shuffled[i].primary != colour_hex(sorted[i]).primary)
+      return result_TEST_FAILED;
+  palettes_sort(shuffled, 0);
 
   return result_TEST_PASSED;
 }

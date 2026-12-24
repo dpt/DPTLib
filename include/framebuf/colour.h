@@ -24,6 +24,15 @@ struct colour
 colour_t colour_rgb(unsigned int r, unsigned int g, unsigned int b);
 
 /**
+ * Create an opaque colour from a packed value, as written in hex: 0xFF8000
+ * is orange. See \ref colourspace_parse_hex to read one from a string.
+ *
+ * \param[in] rgb Colour as 0xRRGGBB. Higher bits are ignored.
+ * \return Colour.
+ */
+colour_t colour_hex(unsigned int rgb);
+
+/**
  * Create an opaque colour with each channel picked at random.
  *
  * \param[in,out] rng Generator state.

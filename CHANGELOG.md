@@ -8,10 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `framebuf/bitmap-anim.h`: `bitmap_anim_frame_rate` gives an animation's mean
+  frames per second.
 - `framebuf/bmfont.h`: `bmfont_set_fallback` names a font that supplies the
   glyphs a font lacks, for measuring, caret placement and drawing. ASCII never
   falls back. `bmfontcache_set_fallback` does the same for every font in a
   cache.
+- `framebuf/colour.h`: `colour_hex` makes a colour from a `0xRRGGBB` value.
+- `framebuf/palettes.h`: `palettes_sort` sorts a palette for display, greys
+  first and then by hue and luma.
+- `framebuf/screen.h`: `screen_scaled_size`, `screen_scale_to_dst`,
+  `screen_scale_to_src`, `screen_scale_span` and `screen_scale_centre` map
+  between an image's pixels and the pixels that a scaled blit draws them to.
 - `io/filetype.h`: `filetype_RISCOS_ZXSCREEN`, the type of ZX Spectrum screens
   (`.scr`). It uses `&1D1` as a placeholder.
 - `io/path.h`: `path_join` joins a directory and a leaf with the host

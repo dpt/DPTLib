@@ -64,6 +64,9 @@ result_t colour_test(const char *resources)
   c = colour_rgb(0x12, 0x34, 0x56);
   if (colour_get_alpha(&c) != PIXELFMT_OPAQUE)
     FAIL("rgb is opaque");
+  if (colour_hex(0x123456).primary != c.primary ||
+      colour_hex(0x99123456u).primary != c.primary)
+    FAIL("hex");
 
   printf("test: mix\n");
 

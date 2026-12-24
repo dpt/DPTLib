@@ -1,6 +1,8 @@
 /* framebuf/palettes/palettes.c */
 
+#include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "base/result.h"
@@ -8,6 +10,9 @@
 #include "framebuf/colourspace.h"
 
 #include "framebuf/palettes.h"
+
+#define PALETTES_SORT_MAX    256
+#define PALETTES_GREY_CHROMA 0.06 /* sort: less (0..1) is a grey */
 
 void define_pico8_palette(colour_t palette[palette_PICO8__LENGTH])
 {
@@ -121,4 +126,49 @@ result_t palettes_save_hex(const char     *filename,
     bad = 1;
 
   return bad ? result_FOPEN_FAILED : result_OK;
+}
+
+typedef struct palettes_sortee
+{
+  int      key;
+  colour_t colour;
+}
+palettes_sortee_t;
+
+static int palettes_sortee_cmp(const void *a, const void *b)
+{
+  return ((const palettes_sortee_t *) a)->key -
+         ((const palettes_sortee_t *) b)->key;
+}
+
+/* Exact hues rarely tie, so without the bands luma would never get a say. The
+ * first band is centred on red. */
+void palettes_sort(colour_t *palette, int n)
+{
+  palettes_sortee_t sortees[PALETTES_SORT_MAX];
+  int               i;
+  colourspace_rgb_t rgb;
+  colourspace_hsv_t hsv;
+  int               band;
+
+  assert(n >= 0 && n <= PALETTES_SORT_MAX);
+
+  for (i = 0; i < n; i++)
+  {
+    colourspace_from_colour(palette[i], &rgb);
+    colourspace_rgb_to_hsv(&rgb, &hsv);
+    /* s * v is the chroma: too little of it and the hue is not visible */
+    if (hsv.s * hsv.v < PALETTES_GREY_CHROMA)
+      band = 0;
+    else
+      band = 1 + (int) ((hsv.h + 15.0) / 30.0) % 12;
+
+    sortees[i].key    = band * 256 + (int) colour_get_luma(&palette[i]);
+    sortees[i].colour = palette[i];
+  }
+
+  qsort(sortees, (size_t) n, sizeof(*sortees), palettes_sortee_cmp);
+
+  for (i = 0; i < n; i++)
+    palette[i] = sortees[i].colour;
 }

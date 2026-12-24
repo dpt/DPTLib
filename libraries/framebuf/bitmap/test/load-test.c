@@ -894,6 +894,8 @@ static int test_gif_anim(const char *resources)
   result_t      rc;
   bitmap_anim_t anim;
   int           ok;
+  double        fps;
+  int           i;
 
   ok = 1;
 
@@ -944,6 +946,16 @@ static int test_gif_anim(const char *resources)
         !bitmap_anim_tick(&anim, 0x22u + 100) || anim.current != 0)
     {
       printf("load: anim.gif: loop went wrong at frame %d\n", anim.current);
+      ok = 0;
+    }
+
+    /* three frames in 50 + 100 + 100ms; none with a delay gives 0 */
+    fps = bitmap_anim_frame_rate(&anim);
+    for (i = 0; i < anim.nframes; i++)
+      anim.frames[i].delay_ms = 0;
+    if (fps != 12.0 || bitmap_anim_frame_rate(&anim) != 0.0)
+    {
+      printf("load: anim.gif: frame rate is %g\n", fps);
       ok = 0;
     }
   }

@@ -1,6 +1,8 @@
 /* framebuf/screen/test/screen-test.c -- test screen drawing */
 
+#include <limits.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2903,6 +2905,114 @@ static result_t test_copy_bitmap_scaled(void)
 #undef SC_H
 #undef SC_W
 
+/* The scaled coordinate helpers agree with the pixels which
+ * screen_copy_bitmap_scaled draws and, off the image's edges, with each
+ * other. */
+static result_t test_scale_coords(void)
+{
+#define SS_N 40
+
+  static const struct
+  {
+    int mul, div;
+  }
+  scales[] =
+  {
+    { 100, 100 }, { 300, 100 }, { 150, 100 }, { 133, 100 }, { 67, 100 },
+    {  50, 100 }, {  33, 100 }, {   7,   5 }, {   5,   7 }, {  1,   9 }
+  };
+
+  static uint8_t srcpx[SS_N];
+  static uint8_t dstpx[SS_N * 3];
+
+  screen_t       scr;
+  bitmap_t       src;
+  size_t         i;
+  int            mul, div;
+  screen_scale_t scale;
+  size2d_t       size;
+  box_t          dst;
+  int            c, d;
+  int            d0, d1;
+
+  for (c = 0; c < SS_N; c++)
+    srcpx[c] = (uint8_t) (c * 6);
+
+  bitmap_init(NULL, &src, SIZE2D(SS_N, 1), pixelfmt_y8, SS_N, NULL, srcpx);
+
+  for (i = 0; i < NELEMS(scales); i++)
+  {
+    mul   = scales[i].mul;
+    div   = scales[i].div;
+    scale = (screen_scale_t) { mul, 1, div, 1 };
+    size  = screen_scaled_size(src.size, &scale);
+    if (size.w != screen_scale_to_dst(SS_N, mul, div) || size.h != 1)
+      goto failure;
+
+    /* the drawn image is that wide and shows the pixels the map gives */
+    memset(dstpx, 0xFF, sizeof(dstpx));
+    screen_init(&scr, SIZE2D(SS_N * 3, 1), pixelfmt_y8, SS_N * 3, NULL,
+                dstpx);
+    dst = (box_t) BOX_POS_SIZE(0, 0, SS_N * 3, 1);
+    if (screen_copy_bitmap_scaled(&scr, &dst, &src, &scale) != result_OK)
+      goto failure;
+
+    for (d = 0; d < SS_N * 3; d++)
+      if (dstpx[d] != (d < size.w ? srcpx[screen_scale_to_src(d, mul, div)] :
+                                    0xFF))
+        goto failure;
+
+    for (c = -SS_N; c < SS_N; c++)
+    {
+      /* the first offset to show c or later */
+      d = screen_scale_to_dst(c, mul, div);
+      if (screen_scale_to_src(d, mul, div) < c ||
+          screen_scale_to_src(d - 1, mul, div) >= c)
+        goto failure;
+
+      /* enlarged, the span is all of c's offsets; shrunk, it is one */
+      screen_scale_span(c, mul, div, &d0, &d1);
+      if (mul >= div)
+      {
+        if (d1 <= d0 ||
+            screen_scale_to_src(d0, mul, div) != c ||
+            screen_scale_to_src(d1 - 1, mul, div) != c ||
+            screen_scale_to_src(d0 - 1, mul, div) == c ||
+            screen_scale_to_src(d1, mul, div) == c)
+          goto failure;
+      }
+      else
+      {
+        if (d1 != d0 + 1 || screen_scale_to_src(d0, mul, div) > c ||
+            screen_scale_to_src(d1, mul, div) <= c)
+          goto failure;
+      }
+
+      if (screen_scale_centre(c, mul, div) != FLOOR_DIV(d0 + d1, 2))
+        goto failure;
+    }
+  }
+
+  /* past an int, a size stops at the limit */
+  scale = (screen_scale_t) { 6400, 1, 100, 1 };
+  size  = screen_scaled_size(SIZE2D(INT_MAX / 2, 3), &scale);
+  if (size.w != INT_MAX || size.h != 3)
+  {
+    printf("screen: scaled size is %dx%d, want %dx3\n", size.w, size.h,
+           INT_MAX);
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+
+
+failure:
+  printf("screen: scaled coordinates are wrong at %d/%d\n", mul, div);
+  return result_TEST_FAILED;
+
+#undef SS_N
+}
+
 /* screen_copy_bitmap_scaled from a p4 source onto a p4 screen, which takes
  * the nibble remap path, gives the same pixels as from the same image in
  * rgba8888, opaque and with a transparent entry. */
@@ -3998,6 +4108,7 @@ result_t screen_test(const char *resources)
     test_copy_bitmap_dithered_exact,
     test_copy_bitmap_dithered_exact_16,
     test_copy_bitmap_scaled,
+    test_scale_coords,
     test_copy_bitmap_scaled_p4_to_p4,
     test_copy_bitmap_scaled_dithered,
     test_copy_rect_packed,

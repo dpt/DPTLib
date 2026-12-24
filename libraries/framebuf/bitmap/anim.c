@@ -182,6 +182,18 @@ int bitmap_anim_tick(bitmap_anim_t *anim, unsigned int now)
   return changed;
 }
 
+double bitmap_anim_frame_rate(const bitmap_anim_t *anim)
+{
+  double total_ms;
+  int    i;
+
+  total_ms = 0.0;
+  for (i = 0; i < anim->nframes; i++)
+    total_ms += anim->frames[i].delay_ms;
+
+  return total_ms > 0.0 ? anim->nframes * 1000.0 / total_ms : 0.0;
+}
+
 void bitmap_anim_destroy(const alloc_t *alloc, bitmap_anim_t *anim)
 {
   int i;

@@ -13,6 +13,11 @@ colour_t colour_rgb(unsigned int r, unsigned int g, unsigned int b)
   return colour_rgba(r, g, b, PIXELFMT_OPAQUE);
 }
 
+colour_t colour_hex(unsigned int rgb)
+{
+  return colour_rgb((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+}
+
 colour_t colour_random(rng_t *rng)
 {
   unsigned int r, g, b;

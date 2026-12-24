@@ -337,6 +337,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/screen/screen-fill-gradient.c
     libraries/framebuf/screen/screen-fill-hline.c
     libraries/framebuf/screen/screen-fill-pattern.c
+    libraries/framebuf/screen/screen-scale.c
     libraries/framebuf/span-registry/get.c
     libraries/framebuf/span-registry/regdata.h
     libraries/framebuf/span/all16bpp.c

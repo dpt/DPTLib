@@ -521,6 +521,65 @@ typedef struct screen_scale
 screen_scale_t;
 
 /**
+ * Return the size `screen_copy_bitmap_scaled` draws a bitmap at, rounded up
+ * to whole pixels. Each side stops at INT_MAX.
+ *
+ * \param[in] size  Bitmap's size.
+ * \param[in] scale Scale factors.
+ * \return Scaled size.
+ */
+size2d_t screen_scaled_size(size2d_t size, const screen_scale_t *scale);
+
+/**
+ * Map a source pixel to the first destination offset, on one axis, at which
+ * `screen_copy_bitmap_scaled` draws it or a later pixel: `c * mul / div`
+ * rounded up. Shrinking can skip pixels, so \p c itself may not be drawn.
+ *
+ * \param[in] c   Source pixel. Can be negative.
+ * \param[in] mul Axis's multiplier, positive.
+ * \param[in] div Axis's divisor, positive.
+ * \return Destination offset from the scaled image's top-left.
+ */
+int screen_scale_to_dst(int c, int mul, int div);
+
+/**
+ * Map a destination offset, on one axis, to the source pixel which
+ * `screen_copy_bitmap_scaled` draws there: `d * div / mul` rounded down.
+ *
+ * \param[in] d   Destination offset from the scaled image's top-left. Can be
+ *                negative.
+ * \param[in] mul Axis's multiplier, positive.
+ * \param[in] div Axis's divisor, positive.
+ * \return Source pixel.
+ */
+int screen_scale_to_src(int d, int mul, int div);
+
+/**
+ * Find the destination span that stands for a source pixel, on one axis.
+ * Enlarged, it is the block of offsets that show the pixel. Shrunk, it is
+ * always one offset wide, even for a pixel which the scaling skips, so that
+ * single-pixel features laid over the image stay visible.
+ *
+ * \param[in]  c   Source pixel. Can be negative.
+ * \param[in]  mul Axis's multiplier, positive.
+ * \param[in]  div Axis's divisor, positive.
+ * \param[out] d0  First destination offset.
+ * \param[out] d1  Last destination offset, exclusive.
+ */
+void screen_scale_span(int c, int mul, int div, int *d0, int *d1);
+
+/**
+ * Return the destination offset at the centre of a source pixel's \ref
+ * screen_scale_span.
+ *
+ * \param[in] c   Source pixel. Can be negative.
+ * \param[in] mul Axis's multiplier, positive.
+ * \param[in] div Axis's divisor, positive.
+ * \return Destination offset from the scaled image's top-left.
+ */
+int screen_scale_centre(int c, int mul, int div);
+
+/**
  * Copies a bitmap onto the screen, scaled by nearest neighbour. The scaled
  * image has its top-left at the top-left of \p dst and is \p src's size
  * scaled by \p scale, rounded up to whole pixels. Destination pixel offset

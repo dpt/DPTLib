@@ -120,6 +120,15 @@ void bitmap_anim_play(bitmap_anim_t *anim,
 int bitmap_anim_tick(bitmap_anim_t *anim, unsigned int now);
 
 /**
+ * Get an animation's mean frame rate. Each frame has its own delay, so this
+ * is the frame count over the time that one pass of every frame takes.
+ *
+ * \param[in] anim Animation.
+ * \return Frames per second, or 0 if no frame has a delay.
+ */
+double bitmap_anim_frame_rate(const bitmap_anim_t *anim);
+
+/**
  * Free an animation's frames, canvas and store. The structure itself is the
  * caller's.
  *

@@ -1800,6 +1800,7 @@ result_t screen_copy_bitmap_scaled_dithered(screen_t             *scr,
   result_t       rc;
   const alloc_t *alloc;
   box_t          clip_box;
+  size2d_t       img_size;
   box_t          img_box;
   box_t          draw_box;
   int            w, h;
@@ -1823,11 +1824,8 @@ result_t screen_copy_bitmap_scaled_dithered(screen_t             *scr,
   if (screen_get_clip(scr, &clip_box))
     return result_OK; /* invalid clipped screen: nothing to draw */
 
-  /* the scaled image, rounded up to whole pixels */
-  img_box.x0 = dst->x0;
-  img_box.y0 = dst->y0;
-  img_box.x1 = dst->x0 + (src->size.w * scale->xmul + scale->xdiv - 1) / scale->xdiv;
-  img_box.y1 = dst->y0 + (src->size.h * scale->ymul + scale->ydiv - 1) / scale->ydiv;
+  img_size = screen_scaled_size(src->size, scale);
+  img_box  = (box_t) BOX_POS_SIZE(dst->x0, dst->y0, img_size.w, img_size.h);
   if (box_intersection(&clip_box, dst, &clip_box) ||
       box_intersection(&clip_box, &img_box, &draw_box))
     return result_OK; /* nothing visible */
