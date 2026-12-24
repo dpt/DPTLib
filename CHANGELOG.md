@@ -32,8 +32,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `resources/bmfonts/ZX-Spectrum`: the ZX Spectrum ROM font, an 8×8 fixed-width
   face covering ASCII except the backtick, plus the pound sign, copyright sign
   and up arrow. As on the Spectrum, `^` draws as an up arrow.
+- `resources/bmfonts/ZX-SpectrumProp`: a proportional version of the ZX Spectrum
+  font.
 - `resources/bmfonts/DPT-Digits`: the Regular faces at sizes 10 and 20 map all
-  of Latin-1. The other faces gain a pound sign.
+  of Latin-1, and Bold at size 20 maps all of it except `õ`. The other faces
+  gain a pound sign.
 - `text/mdtext.h`: every Markdown style, each header level and code included,
   can have its own face. The faces can differ in size: a line is as tall as
   its tallest face. `mdtext_height` gives the height of all the lines.
@@ -50,6 +53,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `framebuf/screen.h`: `screen_copy_ninepatch` keeps the right and bottom cells
+  against the far edges of a box under two cells wide or high. It used to lose
+  their outer part.
 - `resources/bmfonts/Symbols`: the glyphs sit on the correct baseline.
 
 ## [0.14.0] - 2026-12-17
