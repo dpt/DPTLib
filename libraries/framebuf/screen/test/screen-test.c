@@ -520,6 +520,90 @@ static result_t test_ninepatch(void)
   return result_TEST_PASSED;
 }
 
+/* Where a 17-patch of 3 pixel cells, len long, gets the pixel at i from: the
+ * offset into its 15 pixel source. len must be at least two cells. */
+static int patch17_source(int i, int len)
+{
+  int mid;
+
+  mid = (len - 3) / 2;
+  if (i < 3)
+    return i;                          /* near corner */
+  if (i >= len - 3)
+    return 12 + i - (len - 3);         /* far corner */
+  if (i < mid)
+    return 3 + i % 3;                  /* gap, from the near corner */
+  if (i < mid + 3)
+    return 6 + i - mid;                /* middle */
+  return 9 + 2 - (len - 1 - i) % 3;    /* gap, from the far corner */
+}
+
+static result_t test_seventeenpatch(void)
+{
+  static testscreen_t        ts;
+  static pixelfmt_bgrx8888_t srcbuf[15 * 15];
+
+  bitmap_t                   src;
+  int                        i;
+  int                        w, h;
+  unsigned int               flags;
+  box_t                      dst;
+  int                        x, y;
+  int                        sx, sy;
+  int                        inside;
+  int                        want;
+
+  for (i = 0; i < 15 * 15; i++)
+    srcbuf[i] = 0x00000100 + i; /* each pixel is unique */
+  bitmap_init(NULL, &src, SIZE2D(15, 15), pixelfmt_bgrx8888,
+              15 * (int) sizeof(srcbuf[0]), NULL, srcbuf);
+
+  /* every length from two cells, so that the middle cell is cut, just fits,
+   * and has gaps of whole and part cells */
+  for (w = 6; w <= 40; w++)
+  {
+    h     = 46 - w;
+    flags = screen_NINEPATCH_17 | ((w & 1) ? screen_NINEPATCH_NO_CENTRE : 0);
+    dst   = (box_t) { 5, 7, 5 + w, 7 + h };
+    testscreen_init(&ts);
+    if (screen_copy_ninepatch(&ts.scr, &dst, &src, flags) != result_OK)
+    {
+      printf("screen: 17-patch failed\n");
+      return result_TEST_FAILED;
+    }
+
+    for (y = 0; y < HEIGHT; y++)
+      for (x = 0; x < WIDTH; x++)
+      {
+        inside = x >= dst.x0 + 3 && x < dst.x1 - 3 &&
+                 y >= dst.y0 + 3 && y < dst.y1 - 3;
+        want   = (int) (pixelfmt_bgrx8888_t) BACKGROUND;
+        if (inside && !(flags & screen_NINEPATCH_NO_CENTRE))
+        {
+          sx   = 3 + (x - dst.x0 - 3) % 9;
+          sy   = 3 + (y - dst.y0 - 3) % 9;
+          want = 0x00000100 + sy * 15 + sx;
+        }
+        else if (!inside && x >= dst.x0 && x < dst.x1 &&
+                 y >= dst.y0 && y < dst.y1)
+        {
+          sx   = patch17_source(x - dst.x0, w);
+          sy   = patch17_source(y - dst.y0, h);
+          want = 0x00000100 + sy * 15 + sx;
+        }
+
+        if ((np_at(&ts, x, y) & 0xFFFFFF) != (want & 0xFFFFFF))
+        {
+          printf("screen: 17-patch wrong at (%d,%d), size %dx%d\n", x, y, w,
+                 h);
+          return result_TEST_FAILED;
+        }
+      }
+  }
+
+  return result_TEST_PASSED;
+}
+
 /* ----------------------------------------------------------------------- */
 
 static result_t test_fill_pattern(void)
@@ -4076,6 +4160,7 @@ result_t screen_test(const char *resources)
     test_clipping_still_happens,
     test_wu_fix8_extreme_coords,
     test_ninepatch,
+    test_seventeenpatch,
     test_tiled,
     test_tiled_dithered,
     test_fill_region,

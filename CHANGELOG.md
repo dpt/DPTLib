@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `framebuf/screen.h`: `screen_scaled_size`, `screen_scale_to_dst`,
   `screen_scale_to_src`, `screen_scale_span` and `screen_scale_centre` map
   between an image's pixels and the pixels that a scaled blit draws them to.
+- `framebuf/screen.h`: `screen_NINEPATCH_17` makes `screen_copy_ninepatch` draw
+  a 5x5 grid of cells, with a centred cell in the middle of each edge.
 - `io/filetype.h`: `filetype_RISCOS_ZXSCREEN`, the type of ZX Spectrum screens
   (`.scr`). It uses `&1D1` as a placeholder.
 - `io/path.h`: `path_join` joins a directory and a leaf with the host

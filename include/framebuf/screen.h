@@ -433,7 +433,8 @@ result_t screen_copy_bitmap_faded(screen_t       *scr,
 /** Flags for `screen_copy_ninepatch`. */
 enum
 {
-  screen_NINEPATCH_NO_CENTRE = 1u << 0 /**< Leave the interior untouched. */
+  screen_NINEPATCH_NO_CENTRE = 1u << 0, /**< Leave the interior untouched. */
+  screen_NINEPATCH_17        = 1u << 1  /**< The source is a 17-patch. */
 };
 
 /**
@@ -444,6 +445,15 @@ enum
  * in the destination corners, the four edge cells are tiled along the
  * destination edges, and the centre cell is tiled across the interior.
  *
+ * With \ref screen_NINEPATCH_17 the source is a "17-patch": a 5x5 grid of
+ * equal cells, whose width and height must each be a positive multiple of 5.
+ * The corner cells are drawn as before. The middle cell of each edge is
+ * drawn once, centred along that destination edge. The cells between the
+ * corners and the middles are tiled to fill the gaps, starting from the
+ * corners. The inner 3x3 cells are one large tile, tiled across the
+ * interior. If an edge is shorter than three cells its middle cell is
+ * clipped equally at both ends.
+ *
  * If the destination is narrower or shorter than two cells the opposing
  * corners overlap and each is clipped to its own half; the edges and centre
  * are then omitted. Drawing is clipped to both the destination box and the
@@ -452,7 +462,7 @@ enum
  *
  * \param[in] scr   Screen to draw upon.
  * \param[in] dst   Destination box to fill with the frame.
- * \param[in] src   Source image, a 3x3 grid of cells.
+ * \param[in] src   Source image, a 3x3 or 5x5 grid of cells.
  * \param[in] flags Bitwise OR of `screen_NINEPATCH_*`, or 0. Pass
  *                  `screen_NINEPATCH_NO_CENTRE` to draw only the border and
  *                  leave the interior untouched.
