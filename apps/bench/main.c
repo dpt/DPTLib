@@ -323,6 +323,7 @@ static void bench_dither(void)
         opts.strength   = 100;
         opts.serpentine = 1;
         opts.linear     = lin;
+        opts.mask       = NULL;
 
         start = clock();
         rc    = dither_bitmap(NULL, &src, &opts, &out);

@@ -74,6 +74,9 @@ typedef struct dither_options
                                *   error, 0 to 100. */
   int             serpentine; /**< Non-zero: alternate row direction. */
   int             linear;     /**< Non-zero: dither in linear light. */
+  const bitmap_t *mask;       /**< \ref pixelfmt_y8 bitmap the size of the
+                               *   source which scales `strength` at each
+                               *   pixel, or NULL for full strength. */
 }
 dither_options_t;
 
@@ -144,6 +147,11 @@ dither_options_t;
  * left in the midtones. It uses Zhou and Fang's own coefficients and is
  * seeded the same every call, so it is repeatable. `strength` scales the
  * noise as well as the error.
+ *
+ * With a `mask`, each pixel is dithered at `strength` scaled by its mask
+ * level: 255 gives all of `strength` and 0 gives the nearest colour. The
+ * diffusion methods scale the error a pixel takes in, not the error it
+ * passes on, so a pixel at 0 is unaffected by dithered neighbours.
  *
  * \param[in]  alloc Allocator for the result and working memory, or NULL.
  * \param[in]  src   Source bitmap, \ref pixelfmt_rgbx8888 or \ref

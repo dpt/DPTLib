@@ -765,14 +765,14 @@ static void dither_zf_strengths(int m[128])
 /* Nudge channel c, already carrying its error, for the lookup only. v is
  * the channel's source level and t the pixel's noise, -128..127. The nudge
  * is at most half pm's step, scaled by the strength for v from strengths, by
- * opts' strength and to max. */
-static unsigned int dither_zhou_fang(unsigned int            c,
-                                     unsigned int            v,
-                                     int                     t,
-                                     const int               strengths[128],
-                                     const pixelmap_t       *pm,
-                                     const dither_options_t *opts,
-                                     int                     max)
+ * the pixel's strength and to max. */
+static unsigned int dither_zhou_fang(unsigned int      c,
+                                     unsigned int      v,
+                                     int               t,
+                                     const int         strengths[128],
+                                     const pixelmap_t *pm,
+                                     int               strength,
+                                     int               max)
 {
   int n;
 
@@ -781,8 +781,16 @@ static unsigned int dither_zhou_fang(unsigned int            c,
 
   n = t * strengths[v] * (int) pm->step / (256 * 100);
 
-  return dither_apply(c, n * max / 255 * opts->strength, 100, max);
+  return dither_apply(c, n * max / 255 * strength, 100, max);
 }
+
+/* ----- Masks ----- */
+
+#define DITHER_MASK_ONE 256 /* the weight of a mask level of 255 */
+
+/* A mask level 0..255 as a weight 0..DITHER_MASK_ONE. Both ends are exact,
+ * and scaling by it needs no division. */
+#define DITHER_MASK_WEIGHT(m) ((int) (m) + ((m) >> 7))
 
 /* ----- Riemersma dithering ----- */
 
@@ -848,6 +856,8 @@ static void dither_riemersma(const bitmap_t         *src,
   int                        a;
   const pixelfmt_rgbx8888_t *px;
   unsigned int               c[3];
+  int                        strength;
+  unsigned int               m;
   int                        ch;
   unsigned int               s[3];
   int                        sum[3];
@@ -882,6 +892,14 @@ static void dither_riemersma(const bitmap_t         *src,
     c[1] = PIXELFMT_xGxx8888(*px);
     c[2] = PIXELFMT_xxBx8888(*px);
 
+    strength = opts->strength;
+    if (opts->mask)
+    {
+      m        = ((const unsigned char *) opts->mask->base +
+                  y * opts->mask->rowbytes)[x];
+      strength = strength * DITHER_MASK_WEIGHT(m) / DITHER_MASK_ONE;
+    }
+
     /* the newest error is at head - 1; raw errors are at most 65535 and the
      * weights RIEMERSMA_ONE, so 16 of them fit an int */
     for (ch = 0; ch < 3; ch++)
@@ -894,7 +912,7 @@ static void dither_riemersma(const bitmap_t         *src,
       for (a = 0; a < RIEMERSMA_Q; a++)
         sum[ch] += queue[(head - 1 - a + RIEMERSMA_Q) % RIEMERSMA_Q][ch] *
                    weight[a];
-      sum[ch] = sum[ch] / RIEMERSMA_ONE * opts->strength;
+      sum[ch] = sum[ch] / RIEMERSMA_ONE * strength;
     }
     dither_apply3(&c[0], &c[1], &c[2], sum, 100, DIV_RECIP(100),
                   dither_limit(pm, max), max);
@@ -925,6 +943,10 @@ static result_t dither_layout(const bitmap_t         *src,
       opts->palette == NULL ||
       opts->ncolours < 1 || opts->ncolours > 256 ||
       opts->strength < 0 || opts->strength > 100)
+    return result_BAD_ARG;
+  if (opts->mask && (opts->mask->format != pixelfmt_y8 ||
+                     opts->mask->size.w != src->size.w ||
+                     opts->mask->size.h != src->size.h))
     return result_BAD_ARG;
 
   if (opts->ncolours <= 2)
@@ -998,6 +1020,9 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
   int                        dir;
   const unsigned char       *srcrow;
   unsigned char             *dstrow;
+  const unsigned char       *maskrow;
+  int                        mask;
+  int                        strength;
   const pixelfmt_rgbx8888_t *px;
   int                       *e;
   unsigned int               r, g, b;
@@ -1109,8 +1134,11 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
 
   rng_seed(&rng, 1); /* Zhou-Fang's noise, the same every call */
 
-  srcrow = src->base;
-  dstrow = dst->base;
+  srcrow   = src->base;
+  dstrow   = dst->base;
+  maskrow  = opts->mask ? opts->mask->base : NULL;
+  mask     = DITHER_MASK_ONE;
+  strength = opts->strength;
   for (y = 0; y < src->size.h; y++)
   {
     cur = y % k->h;
@@ -1137,19 +1165,27 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
         b = dec[b];
       }
 
+      if (maskrow)
+      {
+        mask     = DITHER_MASK_WEIGHT(maskrow[x]);
+        strength = opts->strength * mask / DITHER_MASK_ONE;
+      }
+
       if (opts->method == dither_KNOLL)
       {
         index = dither_knoll(pm, palette, rank, dec, max, r, g, b,
-                             k->threshold(x, y), opts->strength);
+                             k->threshold(x, y), strength);
       }
       else if (opts->method == dither_YLILUOMA)
       {
         index = dither_yliluoma(yl, opts->ncolours, rank, dec, r, g, b,
-                                k->threshold(x, y), opts->strength);
+                                k->threshold(x, y), strength);
       }
       else if (k->threshold)
       {
         t = bias[k->threshold(x, y)];
+        if (mask < DITHER_MASK_ONE)
+          t = t * mask / DITHER_MASK_ONE;
         r = (unsigned int) CLAMP((int) bias_base[r] + t, 0, 255);
         g = (unsigned int) CLAMP((int) bias_base[g] + t, 0, 255);
         b = (unsigned int) CLAMP((int) bias_base[b] + t, 0, 255);
@@ -1157,6 +1193,14 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
       }
       else
       {
+        /* scale the error taken in, already at opts' strength. 64-bit, as
+         * linear light's error nearly fills an int. */
+        if (mask < DITHER_MASK_ONE)
+        {
+          e[0] = (int) ((int64_t) e[0] * mask / DITHER_MASK_ONE);
+          e[1] = (int) ((int64_t) e[1] * mask / DITHER_MASK_ONE);
+          e[2] = (int) ((int64_t) e[2] * mask / DITHER_MASK_ONE);
+        }
         dither_apply3(&r, &g, &b, e, total, rtotal, lim, max);
         if (opts->method == dither_ZHOU_FANG)
         {
@@ -1164,11 +1208,11 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
            * replaces them; the error is measured from the un-nudged r, g, b */
           t  = (int) (rng_xorshift32(&rng) & 255) - 128;
           pr = dither_zhou_fang(r, PIXELFMT_Rxxx8888(px[x]), t, zf_m, pm,
-                                opts, max);
+                                strength, max);
           pg = dither_zhou_fang(g, PIXELFMT_xGxx8888(px[x]), t, zf_m, pm,
-                                opts, max);
+                                strength, max);
           pb = dither_zhou_fang(b, PIXELFMT_xxBx8888(px[x]), t, zf_m, pm,
-                                opts, max);
+                                strength, max);
           index = dither_nearest(pm, dec, pr, pg, pb);
         }
         else
@@ -1224,6 +1268,8 @@ result_t dither_bitmap_into(const alloc_t          *alloc,
 
     srcrow += src->rowbytes;
     dstrow += rowbytes;
+    if (maskrow)
+      maskrow += opts->mask->rowbytes;
   }
 
   return result_OK;

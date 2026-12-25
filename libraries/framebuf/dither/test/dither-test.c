@@ -127,6 +127,10 @@ result_t dither_test(const char *resources)
   dither_scratch_t    scratch;
   int                *kept;
   bitmap_t            narrow;
+  unsigned char       levels[W * H];
+  bitmap_t            mask;
+  bitmap_t           *plain;
+  int                 differs;
 
   (void) resources;
 
@@ -387,7 +391,88 @@ result_t dither_test(const char *resources)
     return result_TEST_FAILED;
   }
 
-  /* 8. bad arguments */
+  /* 8. a mask scales the strength per pixel: all 255 changes nothing, a
+   * pixel at 0 comes out as at strength 0 whatever its neighbours do, and
+   * half way differs from both */
+  for (y = 0; y < H; y++)
+    for (x = 0; x < W; x++)
+      pixels[y * W + x] = PIXELFMT_MAKE_RGBA8888(x * 4, x * 4, x * 4, 255);
+  for (i = 0; i < 4; i++)
+    palette[i] = colour_rgb(i * 85, i * 85, i * 85);
+  opts.ncolours = 4;
+
+  rc = bitmap_init(NULL, &mask, size, pixelfmt_y8, W, NULL, levels);
+  if (rc != result_OK)
+    return result_TEST_FAILED;
+
+  for (i = 0; i < 2 * dither__LIMIT; i++)
+  {
+    opts.method = (dither_method_t) (i / 2);
+    opts.linear = i & 1;
+
+    ref   = NULL;
+    plain = NULL;
+    out   = NULL;
+
+    opts.mask = NULL;
+    rc = dither_bitmap(NULL, &src, &opts, &ref);
+    opts.strength = 0;
+    if (rc == result_OK)
+      rc = dither_bitmap(NULL, &src, &opts, &plain);
+    opts.strength = 100;
+
+    opts.mask = &mask;
+    memset(levels, 255, sizeof(levels));
+    if (rc == result_OK)
+      rc = dither_bitmap(NULL, &src, &opts, &out);
+    differs = rc != result_OK || !same_pixels(ref, out);
+    free_bitmap(out);
+    out = NULL;
+
+    /* a checkerboard, so that every pixel at 0 has dithered neighbours */
+    for (y = 0; y < H; y++)
+      for (x = 0; x < W; x++)
+        levels[y * W + x] = ((x ^ y) & 1) ? 255 : 0;
+    if (rc == result_OK)
+      rc = dither_bitmap(NULL, &src, &opts, &out);
+    if (rc == result_OK)
+      for (y = 0; y < H; y++)
+        for (x = 0; x < W; x++)
+          if (levels[y * W + x] == 0 &&
+              get_index(out, x, y) != get_index(plain, x, y))
+            differs = 1;
+    free_bitmap(out);
+    out = NULL;
+
+    memset(levels, 128, sizeof(levels));
+    if (rc == result_OK)
+      rc = dither_bitmap(NULL, &src, &opts, &out);
+    if (rc == result_OK && opts.method != dither_NONE &&
+        (same_pixels(out, ref) || same_pixels(out, plain)))
+      differs = 1;
+
+    free_bitmap(out);
+    free_bitmap(plain);
+    free_bitmap(ref);
+    if (rc != result_OK || differs)
+    {
+      printf("dither: mask wrong for method %d linear %d (rc %d)\n",
+             opts.method, opts.linear, rc);
+      return result_TEST_FAILED;
+    }
+  }
+  opts.linear = 0;
+
+  /* a mask of another size is refused */
+  mask.size.w = W - 1;
+  if (dither_bitmap(NULL, &src, &opts, &out) != result_BAD_ARG)
+  {
+    printf("dither: bad mask size accepted\n");
+    return result_TEST_FAILED;
+  }
+  opts.mask = NULL;
+
+  /* 9. bad arguments */
   opts.strength = 101;
   if (dither_bitmap(NULL, &src, &opts, &out) != result_BAD_ARG)
   {
