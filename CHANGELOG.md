@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `framebuf/dither.h`: `dither_options_t` gains `mask`, a y8 bitmap that scales
   the strength at each pixel. Set it to NULL for none.
+- `framebuf/kmeans.h`: `kmeans_make_palette`, a colour quantiser that refines
+  the palette from `wu_make_palette` with k-means.
 
 ## [0.15.0] - 2026-12-24
 

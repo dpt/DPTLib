@@ -71,6 +71,7 @@ static const test_t tests[] =
   { "curve",       curve_test       },
   { "dither",      dither_test      },
   { "effects",     effects_test     },
+  { "kmeans",      kmeans_test      },
   { "octree",      octree_test      },
   { "paint",       paint_test       },
   { "palettes",    palettes_test    },

@@ -54,6 +54,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`framebuf/curve.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/curve.h) — Bezier curve calculations
 - [`framebuf/dither.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/dither.h) — error-diffusion dithering to a palette {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/dither.md)}
 - [`framebuf/effects.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/effects.h) — bitmap effects {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/effects.md)}
+- [`framebuf/kmeans.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/kmeans.h) — k-means colour quantiser {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/kmeans.md)}
 - [`framebuf/octree.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/octree.h) — octree colour quantiser {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/octree.md)}
 - [`framebuf/paint.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/paint.h) — strokes, brushes, spray, shapes, paths and flood fills on any screen
 - [`framebuf/palettes.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/palettes.h) — standard colour palettes
