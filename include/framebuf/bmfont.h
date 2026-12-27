@@ -185,6 +185,21 @@ int bmfont_get_count(bmfont_t *bmfont);
 int bmfont_is_monospace(const bmfont_t *bmfont);
 
 /**
+ * Read a font's pitch: the distance from one character to the next, letter
+ * spacing included, when text is lined up in columns. bmfont_measure()
+ * leaves out the last glyph's letter spacing, so the width of one character
+ * is not the pitch.
+ *
+ * This is the advance of the font's widest glyph. In a proportional font it
+ * is the narrowest column that every glyph fits, and the pitch that \ref
+ * bmfont_FLAG_MONOSPACE forces.
+ *
+ * \param[in]  bmfont   Bitmap font to query.
+ * \return The pitch in pixels.
+ */
+bmfont_width_t bmfont_get_pitch(const bmfont_t *bmfont);
+
+/**
  * Look up the glyph for a Unicode codepoint via the font's cmap, loaded from
  * its .map sidecar or, without one, the implicit mapping from U+0020.
  *

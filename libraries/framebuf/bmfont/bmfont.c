@@ -1414,6 +1414,13 @@ int bmfont_is_monospace(const bmfont_t *bmfont)
   return common > 0;
 }
 
+bmfont_width_t bmfont_get_pitch(const bmfont_t *bmfont)
+{
+  assert(bmfont);
+
+  return bmfont->maxadw + LETTER_SPACING;
+}
+
 /* -------------------------------------------------------------------------- */
 
 /* Editing */

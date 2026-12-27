@@ -936,6 +936,7 @@ typedef struct bmfont_mono_check
 {
   int found[NELEMS(bmfonts_monospaced)];
   int proportional; /* a known proportional font was reported */
+  int bad_pitch;    /* a font's pitch is not the one it draws at */
 }
 bmfont_mono_check_t;
 
@@ -943,10 +944,22 @@ static result_t bmfont_mono_cb(const char *name,
                                const char *path,
                                void       *opaque)
 {
+  result_t             rc;
   bmfont_mono_check_t *chk = opaque;
+  bmfont_t            *font;
+  bmfont_width_t       one;
+  bmfont_width_t       two;
   int                  i;
 
-  NOT_USED(path);
+  rc = bmfont_create(NULL, path, &font);
+  if (rc != result_OK)
+    return rc;
+
+  (void) bmfont_measure(font, "W", 1, NULL, INT_MAX, NULL, &one);
+  (void) bmfont_measure(font, "WW", 2, NULL, INT_MAX, NULL, &two);
+  if (bmfont_get_pitch(font) != two - one)
+    chk->bad_pitch = 1;
+  bmfont_destroy(font);
 
   for (i = 0; i < (int) NELEMS(bmfonts_monospaced); i++)
     if (strcmp(name, bmfonts_monospaced[i]) == 0)
@@ -973,10 +986,10 @@ static result_t bmfont_is_monospace_test(const char *resources)
 
   memset(&chk, 0, sizeof(chk));
   rc = bmfont_enumerate_monospace(dir, bmfont_mono_cb, &chk);
-  if (rc != result_OK || chk.proportional)
+  if (rc != result_OK || chk.proportional || chk.bad_pitch)
   {
-    fprintf(stderr, "bmfont_enumerate_monospace: rc %x, proportional %d\n",
-            rc, chk.proportional);
+    fprintf(stderr, "bmfont_enumerate_monospace: rc %x, proportional %d, "
+            "bad pitch %d\n", rc, chk.proportional, chk.bad_pitch);
     return result_TEST_FAILED;
   }
   for (i = 0; i < (int) NELEMS(bmfonts_monospaced); i++)

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `framebuf/bmfont.h`: `bmfont_is_monospace` reports whether a font is
   monospaced by design. `bmfont_enumerate_monospace` lists only those fonts.
+  `bmfont_get_pitch` gives the column width for text in columns.
 - `framebuf/dither.h`: `dither_options_t` gains `mask`, a y8 bitmap that scales
   the strength at each pixel. Set it to NULL for none.
 - `framebuf/kmeans.h`: `kmeans_make_palette`, a colour quantiser that refines

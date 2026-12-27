@@ -164,7 +164,9 @@ bmfontfamily_destroy(family);
 
 `bmfont_is_monospace()` reports whether a loaded font is monospaced by design: every mapped glyph has the same advance width, zero-advance glyphs aside. The font needs no marker. `bmfont_enumerate_monospace()` works like `bmfont_enumerate()` but reports only those fonts. It must load each font to find out, so keep the result.
 
-This is not the same as `bmfont_FLAG_MONOSPACE`, which forces any font to a fixed pitch.
+To line text up in columns, take the column width from `bmfont_get_pitch()`. Do not measure one character: `bmfont_measure()` leaves out the last glyph's letter spacing.
+
+Monospaced by design is not the same as `bmfont_FLAG_MONOSPACE`, which forces any font to a fixed pitch.
 
 ## Editing
 
