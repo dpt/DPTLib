@@ -35,6 +35,9 @@ filetype_t;
 /** A ZX Spectrum screen: a 6912-byte dump of the screen memory, ".scr". Also
  *  a placeholder in the user range. */
 #define filetype_RISCOS_ZXSCREEN 0x1D1
+/** A texture graph: JSON text that describes the nodes that make a texture,
+ *  ".texture". Also a placeholder in the user range. */
+#define filetype_RISCOS_TEXTURE  0x1D2
 
 /** Unknown/data filetype: RISC OS &FFD, no host extension. */
 extern const filetype_t filetype_DATA;

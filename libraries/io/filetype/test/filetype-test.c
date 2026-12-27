@@ -137,6 +137,30 @@ static result_t test_zxscreen_round_trip(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_texture_round_trip(void)
+{
+  filetype_t t;
+
+  t = filetype_from_path("Clouds.texture");
+  if (t.riscos != filetype_RISCOS_TEXTURE)
+    return result_TEST_FAILED;
+
+  t = filetype_from_riscos(filetype_RISCOS_TEXTURE);
+  if (strcmp(t.ext, "texture") != 0 || strcmp(t.name, "Texture") != 0)
+    return result_TEST_FAILED;
+
+  /* the types either side in the table keep their own names */
+  t = filetype_from_ext("ics");
+  if (t.riscos != 0x1D5 || strcmp(t.name, "vCalendr") != 0)
+    return result_TEST_FAILED;
+
+  t = filetype_from_ext("tex");
+  if (t.riscos != 0xCE5 || strcmp(t.name, "TeX") != 0)
+    return result_TEST_FAILED;
+
+  return result_TEST_PASSED;
+}
+
 /* An unrecognised RISC OS number is carried through unchanged rather than
  * being silently rewritten to filetype_DATA's own number -- round-tripping
  * a number the table doesn't know must not lose it. */
@@ -193,6 +217,7 @@ result_t filetype_test(const char *resources)
     test_from_ext_alias,
     test_markdown_round_trip,
     test_zxscreen_round_trip,
+    test_texture_round_trip,
     test_from_riscos_unknown,
     test_set_off_riscos,
     test_set_null_path

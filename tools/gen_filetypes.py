@@ -36,11 +36,13 @@ NWORDS = 4096 // 64  # filetype numbers are 12 bits
 
 STATUS_RANK = {'✔': 0, '✓': 1, '': 2}  # OS-defined, registered, unknown
 
-# Types the wiki does not list but the library needs: Markdown and ZX Spectrum
-# screens have no allocation yet, so they borrow numbers from the user range
-# (see filetype_RISCOS_MARKDOWN and filetype_RISCOS_ZXSCREEN).
+# Types the wiki does not list but the library needs: Markdown, ZX Spectrum
+# screens and texture graphs have no allocation yet, so they borrow numbers from
+# the user range (see filetype_RISCOS_MARKDOWN, filetype_RISCOS_ZXSCREEN and
+# filetype_RISCOS_TEXTURE).
 EXTRA = [(0x1D0, ['md'], 'Markdown', 0),
-         (0x1D1, ['scr'], 'ZXScreen', 0)]
+         (0x1D1, ['scr'], 'ZXScreen', 0),
+         (0x1D2, ['texture'], 'Texture', 0)]
 
 
 def ascii_only(s):

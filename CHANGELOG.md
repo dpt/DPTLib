@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the strength at each pixel. Set it to NULL for none.
 - `framebuf/kmeans.h`: `kmeans_make_palette`, a colour quantiser that refines
   the palette from `wu_make_palette` with k-means.
+- `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
+  (`.texture`). It uses `&1D2` as a placeholder.
 
 ### Fixed
 
