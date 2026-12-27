@@ -12,11 +12,14 @@
 
 result_t rng_test(const char *resources)
 {
-  int s;
-  int v;
-  int prev;
-  int y;
-  int x;
+  int      s;
+  int      v;
+  int      prev;
+  int      y;
+  int      x;
+  uint32_t hash;
+  int      near1, near2;
+  int      far1, far2;
 
   NOT_USED(resources);
 
@@ -92,6 +95,27 @@ result_t rng_test(const char *resources)
         return result_TEST_FAILED;
       }
     }
+
+  /* the nearest points: a reach of 2 finds the same two as a wider search,
+   * by either measure, and they tile */
+  for (y = 0; y < 64; y++)
+    for (x = 0; x < 64; x++)
+      for (s = 0; s < 2; s++)
+      {
+        hash = rng_cells2d_nearest(7, x, y, 6, 2, 256, 2, s, &near1, &near2);
+        if (near1 > near2 ||
+            hash != rng_cells2d_nearest(7, x, y, 6, 2, 256, 4, s, &far1,
+                                        &far2) ||
+            near1 != far1 || near2 != far2 ||
+            hash != rng_cells2d_nearest(7, x + 64, y + 128, 6, 2, 256, 2, s,
+                                        &far1, &far2) ||
+            near1 != far1 || near2 != far2)
+        {
+          printf("rng_cells2d_nearest: bad distances %d, %d at %d,%d\n",
+                 near1, near2, x, y);
+          return result_TEST_FAILED;
+        }
+      }
 
   return result_TEST_PASSED;
 }

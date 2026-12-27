@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the palette from `wu_make_palette` with k-means.
 - `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
   (`.texture`). It uses `&1D2` as a placeholder.
+- `utils/rng.h`: `rng_cells2d_nearest` gives the distances to the two nearest
+  points of cell noise, straight or Manhattan, and the nearest one's hash.
 
 ### Fixed
 

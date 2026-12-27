@@ -31,6 +31,7 @@ extern "C"
 
 #include <limits.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #include "base/utils.h"
 
@@ -271,12 +272,95 @@ static INLINE int rng_fbm2d(uint32_t seed,
 }
 
 /**
- * Tiling two-dimensional cell (Worley) noise.
+ * Find the two nearest feature points of tiling cell (Worley) noise.
  *
  * A wrapping grid of 2^log2n cells each way covers the tile, with one
  * feature point per cell. Each point strays from its cell's centre by the
- * 8.8 jitter multiplier (256 lets it reach the cell's edges). The result is
- * the squared distance to the nearest point, scaled so that a cell's size
+ * 8.8 jitter multiplier (256 lets it reach the cell's edges).
+ *
+ * The cells up to "reach" away from the pixel's own are searched. A reach of
+ * 1 can miss the second nearest point, and seldom the nearest, at high
+ * jitter. A reach of 2 finds both.
+ *
+ * Integer only, with no division.
+ *
+ * \param[in]  seed      Seed value.
+ * \param[in]  x         Pixel column (>= 0).
+ * \param[in]  y         Pixel row (>= 0).
+ * \param[in]  log2size  log2 of the tile size in pixels.
+ * \param[in]  log2n     log2 of the cells each way (< log2size).
+ * \param[in]  jitter    8.8 multiplier of each point's offset (0..256).
+ * \param[in]  reach     Cells to search each way (>= 1).
+ * \param[in]  manhattan Non-zero to measure by |dx| + |dy|.
+ * \param[out] nearest   Distance to the nearest point, in pixels if
+ *                       manhattan, else in pixels squared.
+ * \param[out] second    Distance to the second nearest point, likewise.
+ * \return The nearest point's hash, the same all over its cell. The low
+ *         log2size - log2n bits of each half place the point; the others are
+ *         free to use.
+ */
+static INLINE uint32_t rng_cells2d_nearest(uint32_t seed,
+                                           int      x,
+                                           int      y,
+                                           int      log2size,
+                                           int      log2n,
+                                           int      jitter,
+                                           int      reach,
+                                           int      manhattan,
+                                           int     *nearest,
+                                           int     *second)
+{
+  int      log2c, c, mask, cx, cy, d1, d2, i, j;
+  uint32_t hash;
+
+  log2c = log2size - log2n; /* log2 of the cell size in pixels */
+  c     = 1 << log2c;
+  mask  = (1 << log2n) - 1;
+  cx    = x >> log2c;
+  cy    = y >> log2c;
+  d1    = INT_MAX;
+  d2    = INT_MAX;
+  hash  = 0;
+
+  for (j = -reach; j <= reach; j++)
+    for (i = -reach; i <= reach; i++)
+    {
+      int      k;
+      uint32_t h;
+      int      px, py, dx, dy, d;
+
+      /* point position in unwrapped pixels, hashed from the wrapped cell */
+      k  = (((cy + j) & mask) << log2n) | ((cx + i) & mask);
+      h  = rng_hash32(seed, k);
+      px = (int) (h & (unsigned) (c - 1)) - c / 2;
+      py = (int) ((h >> 16) & (unsigned) (c - 1)) - c / 2;
+      px = (cx + i) * c + c / 2 + (px * jitter >> 8);
+      py = (cy + j) * c + c / 2 + (py * jitter >> 8);
+      dx = px - x;
+      dy = py - y;
+      d  = manhattan ? abs(dx) + abs(dy) : dx * dx + dy * dy;
+      if (d < d1)
+      {
+        d2   = d1;
+        d1   = d;
+        hash = h;
+      }
+      else if (d < d2)
+      {
+        d2 = d;
+      }
+    }
+
+  *nearest = d1;
+  *second  = d2;
+  return hash;
+}
+
+/**
+ * Tiling two-dimensional cell (Worley) noise.
+ *
+ * The cells and their points are as rng_cells2d_nearest's. The result is the
+ * squared distance to the nearest point, scaled so that a cell's size
  * squared is 256 and clamped to 255. The 8.8 edges multiplier blends toward
  * the gap between the nearest and second nearest points, which is dark along
  * the borders between cells.
@@ -303,44 +387,11 @@ static INLINE int rng_cells2d(uint32_t seed,
                               int      jitter,
                               int      edges)
 {
-  int log2c, c, mask, shift, cx, cy, best, second, i, j;
+  int shift, best, second;
 
-  log2c  = log2size - log2n; /* log2 of the cell size in pixels */
-  c      = 1 << log2c;
-  mask   = (1 << log2n) - 1;
-  shift  = 2 * log2c - 8; /* takes a cell size squared to 256 */
-  cx     = x >> log2c;
-  cy     = y >> log2c;
-  best   = INT_MAX;
-  second = INT_MAX;
-
-  for (j = -1; j <= 1; j++)
-    for (i = -1; i <= 1; i++)
-    {
-      int      k;
-      uint32_t h;
-      int      px, py, dx, dy, d;
-
-      /* point position in unwrapped pixels, hashed from the wrapped cell */
-      k  = (((cy + j) & mask) << log2n) | ((cx + i) & mask);
-      h  = rng_hash32(seed, k);
-      px = (int) (h & (unsigned) (c - 1)) - c / 2;
-      py = (int) ((h >> 16) & (unsigned) (c - 1)) - c / 2;
-      px = (cx + i) * c + c / 2 + (px * jitter >> 8);
-      py = (cy + j) * c + c / 2 + (py * jitter >> 8);
-      dx = px - x;
-      dy = py - y;
-      d  = dx * dx + dy * dy;
-      if (d < best)
-      {
-        second = best;
-        best   = d;
-      }
-      else if (d < second)
-      {
-        second = d;
-      }
-    }
+  shift = 2 * (log2size - log2n) - 8; /* takes a cell size squared to 256 */
+  (void) rng_cells2d_nearest(seed, x, y, log2size, log2n, jitter, 1, 0, &best,
+                             &second);
 
   second -= best;
   best    = shift >= 0 ? best >> shift : best << -shift;
