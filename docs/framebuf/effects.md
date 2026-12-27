@@ -2,7 +2,7 @@
 
 "effects" is a sub-library of DPTLib for applying whole-bitmap effects. It was ported from the sprite effects in AppEngine (PrivateEye), moving them from RISC OS sprites to `bitmap_t`.
 
-- It provides blur, sharpen, blend, masked blend, grey, hue, clear, invert, expand, equalise and tone mapping.
+- It provides blur, sharpen, median, erode, dilate, edges, blend, masked blend, grey, hue, clear, invert, expand, equalise and tone mapping.
 - It works on the 32bpp formats: `rgbx8888`, `bgrx8888`, `xbgr8888`, `xrgb8888`, `rgba8888`, `bgra8888`, `abgr8888` and `argb8888`.
 - Blur, sharpen and invert also work on `y8` bitmaps, such as masks.
 - Channel order is taken from the pixel format.
@@ -28,6 +28,8 @@ Apart from `effects_blend`, `effects_blend_mask` and `effects_tonemap_apply`, th
 |--------------------------|----------------------------------------------------------|
 | `effects_blur_apply`     | Box or Gaussian blur, `amount` 2 to 48                   |
 | `effects_sharpen_apply`  | Fixed sharpening kernel                                  |
+| `effects_rank_apply`     | Median, minimum (erode) or maximum (dilate) of a square  |
+| `effects_edges_apply`    | Differences between neighbours, light on black           |
 | `effects_blend`          | Weighted mix of two bitmaps, alpha 0 to 256              |
 | `effects_blend_mask`     | Per-pixel mix of two bitmaps by a `y8` mask              |
 | `effects_clear_apply`    | Fill the colour channels, keeping alpha                  |
@@ -43,6 +45,10 @@ Apart from `effects_blend`, `effects_blend_mask` and `effects_tonemap_apply`, th
 Kernels are separable. A blur runs along each row and then down each column, replicating edge pixels. `amount` is clamped to `effects_blur_MIN_AMOUNT` (2, a 5-point kernel) to `effects_blur_MAX_AMOUNT` (48, a 95-point kernel).
 
 The kernel is held as integer weights in units of 1/256 which sum to exactly 256, so a flat colour passes through unchanged at every `amount`.
+
+## Median, erode and dilate
+
+`effects_rank_apply` works on each colour channel alone. It keeps a histogram of the square around the pixel and changes only one column at each step, so the time grows with `radius`, not with its square. `radius` is clamped to `effects_rank_MIN_RADIUS` (1, a 3 by 3 square) to `effects_rank_MAX_RADIUS` (16, a 33 by 33 square). Edge pixels are replicated.
 
 ## Tone maps
 

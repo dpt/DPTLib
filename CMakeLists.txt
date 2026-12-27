@@ -309,6 +309,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/effects/hue.c
     libraries/framebuf/effects/invert.c
     libraries/framebuf/effects/layout.c
+    libraries/framebuf/effects/neighbour.c
     libraries/framebuf/effects/remap.c
     libraries/framebuf/effects/sharpen.c
     libraries/framebuf/effects/tonemap.c

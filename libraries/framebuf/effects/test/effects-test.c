@@ -203,6 +203,122 @@ static result_t test_sharpen(void)
   return result_TEST_PASSED;
 }
 
+static int compare_ints(const void *a, const void *b)
+{
+  return *(const int *) a - *(const int *) b;
+}
+
+/* The rank effect agrees with sorting each square, in place too. */
+static result_t test_rank(void)
+{
+  static const int radii[] = { 1, 2, 5, effects_rank_MAX_RADIUS };
+
+  static int   sorted[(effects_rank_MAX_RADIUS * 2 + 1) *
+                      (effects_rank_MAX_RADIUS * 2 + 1)];
+  bitmap_t     src, dst;
+  unsigned int a[STRIDE * H], b[STRIDE * H];
+  int          i;
+  int          rank;
+  int          r, n;
+  int          x, y, shift;
+  int          dx, dy;
+  int          sx, sy;
+  int          want;
+
+  if (make(&src, a, pixelfmt_argb8888) != result_OK ||
+      make(&dst, b, pixelfmt_argb8888) != result_OK)
+    FAIL("bad bitmap");
+
+  for (i = 0; i < STRIDE * H; i++)
+    a[i] = (unsigned int) (i + 1) * 2654435761u;
+
+  for (i = 0; i < 4; i++)
+    for (rank = effects_rank_MEDIAN; rank <= effects_rank_MAXIMUM; rank++)
+    {
+      r = radii[i];
+      memcpy(b, a, sizeof(b));
+      if (effects_rank_apply(NULL, &dst, &dst, (effects_rank_t) rank, r) !=
+          result_OK)
+        FAIL("rank failed");
+
+      for (y = 0; y < H; y++)
+        for (x = 0; x < W; x++)
+        {
+          if (channel(b[y * STRIDE + x], 0) != channel(a[y * STRIDE + x], 0))
+            FAIL("rank %d changed alpha at %d,%d", rank, x, y);
+
+          for (shift = 8; shift <= 24; shift += 8)
+          {
+            n = 0;
+            for (dy = -r; dy <= r; dy++)
+              for (dx = -r; dx <= r; dx++)
+              {
+                sx = x + dx < 0 ? 0 : x + dx >= W ? W - 1 : x + dx;
+                sy = y + dy < 0 ? 0 : y + dy >= H ? H - 1 : y + dy;
+                sorted[n++] = channel(a[sy * STRIDE + sx], shift);
+              }
+            qsort(sorted, n, sizeof(sorted[0]), compare_ints);
+
+            want = sorted[rank == effects_rank_MEDIAN  ? n / 2 :
+                          rank == effects_rank_MINIMUM ? 0 : n - 1];
+            if (channel(b[y * STRIDE + x], shift) != want)
+              FAIL("rank %d radius %d gave %d at %d,%d, want %d", rank, r,
+                   channel(b[y * STRIDE + x], shift), x, y, want);
+          }
+        }
+
+      /* the padding is left alone */
+      if (b[W] != a[W])
+        FAIL("rank %d wrote beyond the row", rank);
+    }
+
+  if (effects_rank_apply(NULL, &src, &dst, (effects_rank_t) 99, 1) !=
+      result_BAD_ARG)
+    FAIL("unknown rank accepted");
+
+  return result_TEST_PASSED;
+}
+
+static result_t test_edges(void)
+{
+  bitmap_t     src, dst;
+  unsigned int a[STRIDE * H], b[STRIDE * H];
+  int          x, y;
+  unsigned int want;
+
+  if (make(&src, a, pixelfmt_rgba8888) != result_OK ||
+      make(&dst, b, pixelfmt_rgba8888) != result_OK)
+    FAIL("bad bitmap");
+
+  /* red steps by 100 at x = 6, green by 40 at y = 4 and blue is flat */
+  for (y = 0; y < H; y++)
+    for (x = 0; x < STRIDE; x++)
+      a[y * STRIDE + x] = PIXELFMT_MAKE_RGBA8888(x < 6 ? 150 : 50,
+                                                 y < 4 ? 10 : 50, 99, 77);
+
+  if (effects_edges_apply(NULL, &src, &dst, 50) != result_OK)
+    FAIL("edges failed");
+
+  for (y = 0; y < H; y++)
+    for (x = 0; x < W; x++)
+    {
+      want = PIXELFMT_MAKE_RGBA8888(x == 5 || x == 6 ? 50 : 0,
+                                    y == 3 || y == 4 ? 20 : 0, 0, 77);
+      if (b[y * STRIDE + x] != want)
+        FAIL("edges gave %08x at %d,%d, want %08x", b[y * STRIDE + x], x, y,
+             want);
+    }
+
+  /* clamped, in place */
+  if (effects_edges_apply(NULL, &src, &src, 9999) != result_OK)
+    FAIL("edges in place failed");
+  want = PIXELFMT_MAKE_RGBA8888(255, 160, 0, 77);
+  if (a[3 * STRIDE + 5] != want)
+    FAIL("strong edges gave %08x, want %08x", a[3 * STRIDE + 5], want);
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_blend(void)
 {
   bitmap_t      a, b, dst;
@@ -638,6 +754,8 @@ result_t effects_test(const char *resources)
   if (test_blur() != result_TEST_PASSED ||
       test_blur_y8() != result_TEST_PASSED ||
       test_sharpen() != result_TEST_PASSED ||
+      test_rank() != result_TEST_PASSED ||
+      test_edges() != result_TEST_PASSED ||
       test_blend() != result_TEST_PASSED ||
       test_grey_clear() != result_TEST_PASSED ||
       test_invert() != result_TEST_PASSED ||

@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `framebuf/dither.h`: `dither_options_t` gains `mask`, a y8 bitmap that scales
   the strength at each pixel. Set it to NULL for none.
 - `framebuf/effects.h`: `effects_hue_apply` turns the hue of a bitmap and
-  changes its saturation and lightness.
+  changes its saturation and lightness. `effects_rank_apply` takes the median,
+  minimum or maximum around each pixel. `effects_edges_apply` shows the edges.
 - `framebuf/kmeans.h`: `kmeans_make_palette`, a colour quantiser that refines
   the palette from `wu_make_palette` with k-means.
 - `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
