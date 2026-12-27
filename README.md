@@ -62,6 +62,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`framebuf/pattern.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pattern.h) — 8x8 repeating fill pattern
 - [`framebuf/pixelfmt.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pixelfmt.h) — pixel formats
 - [`framebuf/pixelmap.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pixelmap.h) — cached bitmap-format conversion tables {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/pixelmap.md)}
+- [`framebuf/quadtile.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/quadtile.h) — a tile cut from a photograph, with its perspective corrected {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/quadtile.md)}
 - [`framebuf/screen.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/screen.h) — screen type
 - [`framebuf/span.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span.h) — interface of plotting methods
   - [`framebuf/span-registry.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/span-registry.h) — registry of plotting methods by pixel format

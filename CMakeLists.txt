@@ -104,6 +104,7 @@ set(PUBLIC_HEADERS
     include/framebuf/wu.h
     include/framebuf/pixelfmt.h
     include/framebuf/pixelmap.h
+    include/framebuf/quadtile.h
     include/framebuf/screen.h
     include/framebuf/span-bgra8888.h
     include/framebuf/span-bgrx8888.h
@@ -331,6 +332,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/pixelmap/build.c
     libraries/framebuf/pixelmap/get.c
     libraries/framebuf/pixelmap/impl.h
+    libraries/framebuf/quadtile/quadtile.c
     libraries/framebuf/screen/screen.c
     libraries/framebuf/screen/screen-copy-bitmap-rle.c
     libraries/framebuf/screen/screen-copy-bitmap-rle.h
@@ -740,6 +742,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/framebuf/palettes/test/palettes-test.c
         libraries/framebuf/pattern/test/pattern-test.c
         libraries/framebuf/pixelmap/test/pixelmap-test.c
+        libraries/framebuf/quadtile/test/quadtile-test.c
         libraries/framebuf/synth/test/synth-test.c
         libraries/framebuf/tonemap/test/tonemap-test.c
         libraries/framebuf/screen/test/screen-test.c

@@ -6,13 +6,14 @@
  * Makes the tiles that a tile map needs where one texture, the inner, meets
  * another, the outer. An example is grass that ends at sand.
  *
- * The sheet is \ref bordertiles_COLUMNS tiles by \ref bordertiles_ROWS:
+ * The sheet is \ref bordertiles_COLUMNS tiles by \ref bordertiles_ROWS.
  *
- * - The left three columns are an island of the inner texture in the outer:
- * four corners, four edges and, in the middle, the plain inner texture. -
- * The top two tiles of the right two columns, and the two below them, are a
- * pond of the outer texture in the inner: the four inside corners. - The
- * last two tiles are the plain inner and the plain outer texture.
+ * The left three columns are an island of the inner texture in the outer:
+ * four corners, four edges and, in the middle, the plain inner texture.
+ *
+ * The top two rows of the right two columns are a pond of the outer texture
+ * in the inner: the four inside corners. Below them are the plain inner and
+ * the plain outer texture.
  *
  * If both textures tile then any two tiles of the sheet whose sides show the
  * same textures join without a seam. That holds for sheets made with the

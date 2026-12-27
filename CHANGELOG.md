@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   responsive.
 - `framebuf/bordertiles.h`: `bordertiles_make` makes the edge and corner tiles
   for the border between two textures.
+- `framebuf/quadtile.h`: `quadtile_make` cuts a four-sided patch out of a
+  photograph and corrects its perspective. It can also even the light, make
+  the tile repeat and sharpen it.
 - `utils/rng.h`: `rng_cells2d_nearest` gives the distances to the two nearest
   points of cell noise, straight or Manhattan, and the nearest one's hash.
 
