@@ -76,6 +76,7 @@ static const test_t tests[] =
   { "octree",      octree_test      },
   { "paint",       paint_test       },
   { "palettes",    palettes_test    },
+  { "particles",   particles_test   },
   { "pattern",     pattern_test     },
   { "pixelmap",    pixelmap_test    },
   { "quadtile",    quadtile_test    },

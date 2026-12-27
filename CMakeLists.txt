@@ -98,6 +98,7 @@ set(PUBLIC_HEADERS
     include/framebuf/octree.h
     include/framebuf/paint.h
     include/framebuf/palettes.h
+    include/framebuf/particles.h
     include/framebuf/pattern.h
     include/framebuf/synth.h
     include/framebuf/tonemap.h
@@ -292,6 +293,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/bitmap/resize.c
     libraries/framebuf/bitmap/restore-outside-region.c
     libraries/framebuf/bitmap/rle.h
+    libraries/framebuf/bitmap/save-gif.c
     libraries/framebuf/bitmap/save.c
     libraries/framebuf/bmfont/bmfont.c
     libraries/framebuf/bmfont/cache.c
@@ -321,6 +323,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/octree/octree.c
     libraries/framebuf/paint/paint.c
     libraries/framebuf/palettes/palettes.c
+    libraries/framebuf/particles/particles.c
     libraries/framebuf/pattern/pattern.c
     libraries/framebuf/synth/synth.c
     libraries/framebuf/tonemap/plot.c
@@ -740,6 +743,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/framebuf/octree/test/octree-test.c
         libraries/framebuf/paint/test/paint-test.c
         libraries/framebuf/palettes/test/palettes-test.c
+        libraries/framebuf/particles/test/particles-test.c
         libraries/framebuf/pattern/test/pattern-test.c
         libraries/framebuf/pixelmap/test/pixelmap-test.c
         libraries/framebuf/quadtile/test/quadtile-test.c

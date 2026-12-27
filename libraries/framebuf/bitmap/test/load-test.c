@@ -13,6 +13,7 @@
 #include "framebuf/bitmap-anim.h"
 #include "framebuf/colour.h"
 #include "framebuf/pixelfmt.h"
+#include "utils/rng.h"
 
 #include "test/all-tests.h"
 
@@ -967,6 +968,119 @@ static int test_gif_anim(const char *resources)
 
 #ifndef DPTLIB_IMAGES_READ_ONLY
 
+/* Three frames survive a save and a load: noise, which fills the table of
+ * codes many times over; one colour, which makes the longest strings; and a
+ * small one with its own palette and clear pixels. An unwritable path and a
+ * frame with no palette are refused. */
+static int test_save_gif(void)
+{
+  static unsigned char pixels[2][300 * 200];
+  static colour_t      palettes[2][256];
+  static unsigned char small[] = { 7, 3, 9, 7, 7, 3 };
+
+  bitmap_anim_frame_t  frames[3];
+  bitmap_anim_t        anim;
+  int                  i;
+  rng_t                rng;
+  int                  ok;
+  const char          *fn;
+  result_t             rc;
+  bitmap_anim_t        back;
+  const unsigned char *p;
+
+  for (i = 0; i < 256; i++)
+  {
+    palettes[0][i] = colour_rgb(i, 255 - i, i / 2);
+    palettes[1][i] = colour_rgba(i, i, 0, i == 3 || i == 9 ? 0 : 255);
+  }
+
+  rng_seed(&rng, 1);
+  for (i = 0; i < NELEMS(pixels[0]); i++)
+    pixels[0][i] = (unsigned char) rng_bits(&rng, 8);
+  memset(pixels[1], 42, sizeof(pixels[1]));
+
+  memset(&anim, 0, sizeof(anim));
+  memset(frames, 0, sizeof(frames));
+  anim.canvas.size = SIZE2D(300, 200);
+  anim.frames      = frames;
+  anim.nframes     = NELEMS(frames);
+  anim.loop        = 1;
+  for (i = 0; i < 2; i++)
+  {
+    bitmap_init(NULL, &frames[i].delta, SIZE2D(300, 200), pixelfmt_p8, 300,
+                NULL, pixels[i]);
+    frames[i].delta.palette = palettes[0];
+    frames[i].delay_ms      = 40;
+  }
+  bitmap_init(NULL, &frames[2].delta, SIZE2D(2, 2), pixelfmt_p8, 3, NULL,
+              small);
+  frames[2].delta.palette = palettes[1];
+  frames[2].pos           = POINT(290, 3);
+  frames[2].delay_ms      = 1000;
+  frames[2].dispose       = bitmap_anim_dispose_PREVIOUS;
+
+  ok = 1;
+
+  fn = pathf("%sload-test-save.gif", DPTLIB_TMPPREFIX);
+  rc = bitmap_anim_save_gif(NULL, &anim, fn);
+  if (rc == result_OK)
+    rc = bitmap_anim_load_gif(NULL, &back, fn);
+  remove(fn);
+  if (rc != result_OK)
+  {
+    printf("save: gif: rc=&%x\n", rc);
+    return 0;
+  }
+
+  if (back.nframes != 3 || back.canvas.size.w != 300 ||
+      back.canvas.size.h != 200 || back.frames[1].delay_ms != 40 ||
+      back.frames[2].delay_ms != 1000 || back.frames[2].pos.x != 290 ||
+      back.frames[2].pos.y != 3 ||
+      back.frames[2].dispose != bitmap_anim_dispose_PREVIOUS)
+  {
+    printf("save: gif: the frames differ\n");
+    ok = 0;
+  }
+  else
+  {
+    for (i = 0; i < 2; i++)
+      if (memcmp(back.frames[i].delta.base, pixels[i], sizeof(pixels[i])) ||
+          memcmp(back.frames[i].delta.palette, palettes[0],
+                 sizeof(palettes[0])))
+      {
+        printf("save: gif: frame %d differs\n", i);
+        ok = 0;
+      }
+
+    /* 7 and clear; 7 and 7. The padding after each row is not saved */
+    p = back.frames[2].delta.base;
+    if (p[0] != 7 || p[1] != 3 || p[2] != 7 || p[3] != 7 ||
+        colour_get_alpha(&back.frames[2].delta.palette[3]) != 0 ||
+        colour_get_alpha(&back.frames[2].delta.palette[7]) != 255)
+    {
+      printf("save: gif: the small frame differs\n");
+      ok = 0;
+    }
+  }
+  bitmap_anim_destroy(NULL, &back);
+
+  if (bitmap_anim_save_gif(NULL, &anim, "/nonexistent-dptlib/x.gif") !=
+      result_FOPEN_FAILED)
+  {
+    printf("save: gif: unwritable path was not refused\n");
+    ok = 0;
+  }
+
+  frames[1].delta.palette = NULL;
+  if (bitmap_anim_save_gif(NULL, &anim, fn) != result_BAD_ARG)
+  {
+    printf("save: gif: a frame with no palette was not refused\n");
+    ok = 0;
+  }
+
+  return ok;
+}
+
 /* Saving each deep channel order writes R, G, B (and A) in PNG order, so each
  * reloads as the same rgbx8888 or rgba8888 bytes. A paletted bitmap with no
  * palette and an unwritable path are refused. */
@@ -1074,6 +1188,7 @@ result_t bitmap_load_test(const char *resources)
   ok &= test_gif(resources);
   ok &= test_gif_anim(resources);
 #ifndef DPTLIB_IMAGES_READ_ONLY
+  ok &= test_save_gif();
   ok &= test_save();
 #endif
 

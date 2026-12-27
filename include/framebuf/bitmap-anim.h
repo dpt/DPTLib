@@ -79,6 +79,26 @@ result_t bitmap_anim_load_gif(const alloc_t *alloc,
                               const char    *filename);
 
 /**
+ * Save an animation as a GIF89a file, a frame to an image.
+ *
+ * Only `frames`, `nframes`, `loop` and the size of `canvas` matter, so a
+ * caller can fill in those alone. With `loop` non-zero, viewers repeat the
+ * animation for ever. Delays are rounded to 10ms. Frames that share the
+ * first one's palette take less space.
+ *
+ * \param[in] alloc    Allocator for workspace, or NULL.
+ * \param[in] anim     Animation to save. Its frames must be \ref pixelfmt_p8
+ *                     with a palette of 256 entries.
+ * \param[in] filename Filename to save the animation to.
+ * \return \ref result_OK on success, \ref result_FOPEN_FAILED, \ref
+ *         result_BAD_ARG for an animation that does not fit a GIF or a
+ *         failed write, or \ref result_OOM.
+ */
+result_t bitmap_anim_save_gif(const alloc_t       *alloc,
+                              const bitmap_anim_t *anim,
+                              const char          *filename);
+
+/**
  * Compose frame `frame` onto the canvas. Stepping on by one frame draws only
  * that frame's delta; any other move builds the canvas again from the first
  * frame.

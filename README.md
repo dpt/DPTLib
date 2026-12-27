@@ -59,6 +59,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`framebuf/octree.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/octree.h) — octree colour quantiser {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/octree.md)}
 - [`framebuf/paint.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/paint.h) — strokes, brushes, spray, shapes, paths and flood fills on any screen
 - [`framebuf/palettes.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/palettes.h) — standard colour palettes
+- [`framebuf/particles.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/particles.h) — looping particle animations {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/particles.md)}
 - [`framebuf/pattern.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pattern.h) — 8x8 repeating fill pattern
 - [`framebuf/pixelfmt.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pixelfmt.h) — pixel formats
 - [`framebuf/pixelmap.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/pixelmap.h) — cached bitmap-format conversion tables {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/pixelmap.md)}
