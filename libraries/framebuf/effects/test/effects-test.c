@@ -331,6 +331,64 @@ static result_t test_invert(void)
   return result_TEST_PASSED;
 }
 
+static result_t test_hue(void)
+{
+  static const struct
+  {
+    unsigned int px;
+    int          hue, saturation, lightness;
+    unsigned int want;
+  }
+  cases[] =
+  {
+    { 0x4D3264C8u,   0, 100,    0, 0x4D3264C8u }, /* neutral */
+    { 0x4D3264C8u, 360, 100,    0, 0x4D3264C8u },
+    { 0x4D3264C8u, 120, 100,    0, 0x4D64C832u }, /* r to g, g to b, b to r */
+    { 0x4D3264C8u, -120, 100,   0, 0x4DC83264u },
+    { 0x4D808080u,  77, 200,    0, 0x4D808080u }, /* greys stay */
+    { 0x4DFFFFFFu, -33, 200,    0, 0x4DFFFFFFu },
+    { 0x4D0000FFu,   0, 200,    0, 0x4D0000FFu }, /* clamped */
+    { 0x4D0000FFu,   0, 999,    0, 0x4D0000FFu },
+    { 0x4D3264C8u,  50, 150,  100, 0x4DFFFFFFu },
+    { 0x4D3264C8u,  50, 150, -100, 0x4D000000u },
+    { 0x4D000000u,   0, 100,   50, 0x4D7F7F7Fu },
+  };
+
+  bitmap_t     src, dst;
+  unsigned int a[STRIDE * H], b[STRIDE * H];
+  size_t       i;
+  int          grey;
+
+  if (make(&src, a, pixelfmt_rgba8888) != result_OK ||
+      make(&dst, b, pixelfmt_rgba8888) != result_OK)
+    FAIL("bad bitmap");
+
+  for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+  {
+    fill(a, cases[i].px);
+    if (effects_hue_apply(&src, &dst, cases[i].hue, cases[i].saturation,
+                          cases[i].lightness) != result_OK)
+      FAIL("hue failed");
+    if (b[0] != cases[i].want ||
+        b[(H - 1) * STRIDE + W - 1] != cases[i].want)
+      FAIL("hue case %d gave %08x, want %08x", (int) i, b[0], cases[i].want);
+  }
+
+  /* no saturation is the grey effect, give or take rounding */
+  fill(a, 0x4D3264C8u);
+  if (effects_grey_apply(&src, &dst) != result_OK)
+    FAIL("grey failed");
+  grey = channel(b[0], 0);
+  if (effects_hue_apply(&src, &src, 0, 0, 0) != result_OK)
+    FAIL("hue in place failed");
+  if (abs(channel(a[0], 0) - grey) > 1 ||
+      channel(a[0], 0) != channel(a[0], 8) ||
+      channel(a[0], 0) != channel(a[0], 16) || channel(a[0], 24) != 0x4D)
+    FAIL("no saturation gave %08x, want grey %02x", a[0], grey);
+
+  return result_TEST_PASSED;
+}
+
 static result_t test_levels(void)
 {
   bitmap_t     src, dst;
@@ -583,6 +641,7 @@ result_t effects_test(const char *resources)
       test_blend() != result_TEST_PASSED ||
       test_grey_clear() != result_TEST_PASSED ||
       test_invert() != result_TEST_PASSED ||
+      test_hue() != result_TEST_PASSED ||
       test_levels() != result_TEST_PASSED ||
       test_histogram() != result_TEST_PASSED ||
       test_tonemap() != result_TEST_PASSED ||

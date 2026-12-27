@@ -2,7 +2,7 @@
 
 "effects" is a sub-library of DPTLib for applying whole-bitmap effects. It was ported from the sprite effects in AppEngine (PrivateEye), moving them from RISC OS sprites to `bitmap_t`.
 
-- It provides blur, sharpen, blend, masked blend, grey, clear, invert, expand, equalise and tone mapping.
+- It provides blur, sharpen, blend, masked blend, grey, hue, clear, invert, expand, equalise and tone mapping.
 - It works on the 32bpp formats: `rgbx8888`, `bgrx8888`, `xbgr8888`, `xrgb8888`, `rgba8888`, `bgra8888`, `abgr8888` and `argb8888`.
 - Blur, sharpen and invert also work on `y8` bitmaps, such as masks.
 - Channel order is taken from the pixel format.
@@ -32,6 +32,7 @@ Apart from `effects_blend`, `effects_blend_mask` and `effects_tonemap_apply`, th
 | `effects_blend_mask`     | Per-pixel mix of two bitmaps by a `y8` mask              |
 | `effects_clear_apply`    | Fill the colour channels, keeping alpha                  |
 | `effects_grey_apply`     | Luma greyscale (libjpeg weights)                         |
+| `effects_hue_apply`      | Turn the hue, scale saturation and move lightness        |
 | `effects_invert_apply`   | Each level v becomes 255 - v, keeping alpha              |
 | `effects_expand_apply`   | Stretch the used levels to the full range                |
 | `effects_equalise_apply` | Equalise each channel's histogram                        |

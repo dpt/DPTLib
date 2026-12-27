@@ -3,8 +3,8 @@
 /**
  * \file effects.h
  *
- * Whole-bitmap effects: blur, sharpen, blend, grey, clear, expand, equalise
- * and tone mapping.
+ * Whole-bitmap effects: blur, sharpen, blend, grey, hue, clear, invert,
+ * expand, equalise and tone mapping.
  *
  * Every effect works on the 32bpp formats (`rgbx8888`, `bgrx8888`,
  * `xbgr8888`, `xrgb8888`, `rgba8888`, `bgra8888`, `abgr8888` and
@@ -213,6 +213,32 @@ result_t effects_expand_apply(const bitmap_t *src,
  *         bitmaps.
  */
 result_t effects_grey_apply(const bitmap_t *src, bitmap_t *dst);
+
+/** Largest saturation: twice the source's. */
+#define effects_hue_MAX_SATURATION (200)
+
+/**
+ * Turn the hue of a bitmap and change its saturation and lightness, keeping
+ * each pixel's alpha.
+ *
+ * A `hue` of 0, a `saturation` of 100 and a `lightness` of 0 copy the bitmap
+ * unchanged. A turn or a change of saturation leaves greys as they are.
+ *
+ * \param[in]  src        Source bitmap.
+ * \param[out] dst        Destination bitmap.
+ * \param[in]  hue        Turn in degrees. 120 takes red to green.
+ * \param[in]  saturation Percentage of the source's, clamped to 0 (grey) to
+ *                        \ref effects_hue_MAX_SATURATION.
+ * \param[in]  lightness  Percentage of the way to white, or to black if
+ *                        negative, clamped to -100 to 100.
+ * \return \ref result_OK on success, \ref result_BAD_ARG for unsuitable
+ *         bitmaps.
+ */
+result_t effects_hue_apply(const bitmap_t *src,
+                           bitmap_t       *dst,
+                           int             hue,
+                           int             saturation,
+                           int             lightness);
 
 /**
  * Invert a bitmap: each level v becomes 255 - v. A 32bpp bitmap keeps each
