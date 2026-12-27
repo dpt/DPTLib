@@ -49,6 +49,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`framebuf/bmfont.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bmfont.h) — a proportional bitmap font engine {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/bmfont.md)}
   - [`framebuf/bmfontcache.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bmfontcache.h) — shared bitmap font loader
   - [`framebuf/bmfontfamily.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bmfontfamily.h) — bitmap font families and style selection
+- [`framebuf/bordertiles.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bordertiles.h) — tiles for the border between two textures {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/bordertiles.md)}
 - [`framebuf/colour.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/colour.h) — colour definition and conversion
 - [`framebuf/composite.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/composite.h) — Porter-Duff image compositing {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/composite.md)}
 - [`framebuf/curve.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/curve.h) — Bezier curve calculations

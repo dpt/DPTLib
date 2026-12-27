@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `framebuf/synth.h`: makes a tiling texture of any size that looks like a
   sample picture. `synth_step` does the work in steps, so a caller can stay
   responsive.
+- `framebuf/bordertiles.h`: `bordertiles_make` makes the edge and corner tiles
+  for the border between two textures.
 - `utils/rng.h`: `rng_cells2d_nearest` gives the distances to the two nearest
   points of cell noise, straight or Manhattan, and the nearest one's hash.
 

@@ -87,6 +87,7 @@ set(PUBLIC_HEADERS
     include/framebuf/bmfont.h
     include/framebuf/bmfontcache.h
     include/framebuf/bmfontfamily.h
+    include/framebuf/bordertiles.h
     include/framebuf/colour.h
     include/framebuf/colourspace.h
     include/framebuf/composite.h
@@ -295,6 +296,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/bmfont/cache.c
     libraries/framebuf/bmfont/enumerate.c
     libraries/framebuf/bmfont/family.c
+    libraries/framebuf/bordertiles/bordertiles.c
     libraries/framebuf/colour/colour.c
     libraries/framebuf/colourspace/colourspace.c
     libraries/framebuf/composite/composite.c
@@ -725,6 +727,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/framebuf/bmfont/test/bmfont-test.c
         libraries/framebuf/bmfont/test/bmfontcache-test.c
         libraries/framebuf/bmfont/test/bmfontfamily-test.c
+        libraries/framebuf/bordertiles/test/bordertiles-test.c
         libraries/framebuf/colour/test/colour-test.c
         libraries/framebuf/colourspace/test/colourspace-test.c
         libraries/framebuf/composite/test/composite-test.c
