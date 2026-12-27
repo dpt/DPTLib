@@ -1385,6 +1385,35 @@ int bmfont_get_count(bmfont_t *bmfont)
   return bmfont->totalchars;
 }
 
+int bmfont_is_monospace(const bmfont_t *bmfont)
+{
+  bmfont_width_t             common;
+  int                        i;
+  const bmfont_cmap_group_t *group;
+  int                        gid;
+  int                        last;
+
+  assert(bmfont);
+
+  common = 0;
+  for (i = 0; i < bmfont->cmap_used; i++)
+  {
+    group = &bmfont->cmap[i];
+    last  = group->glyph + (int) (group->last - group->first);
+    for (gid = group->glyph; gid <= last; gid++)
+    {
+      if (bmfont->adw[gid] == 0)
+        continue;
+      if (common == 0)
+        common = bmfont->adw[gid];
+      else if (bmfont->adw[gid] != common)
+        return 0;
+    }
+  }
+
+  return common > 0;
+}
+
 /* -------------------------------------------------------------------------- */
 
 /* Editing */

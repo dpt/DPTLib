@@ -922,6 +922,107 @@ static result_t bmfont_enumerate_test(const char *resources)
   return result_TEST_PASSED;
 }
 
+/* The bundled fonts drawn to a fixed pitch. */
+static const char *const bmfonts_monospaced[] =
+{
+  "RISC-OS-System Regular",
+  "RISC-OS-SystemTall Bold",
+  "RISC-OS-SystemTall Regular",
+  "Tiny Regular",
+  "ZX-Spectrum Regular"
+};
+
+typedef struct bmfont_mono_check
+{
+  int found[NELEMS(bmfonts_monospaced)];
+  int proportional; /* a known proportional font was reported */
+}
+bmfont_mono_check_t;
+
+static result_t bmfont_mono_cb(const char *name,
+                               const char *path,
+                               void       *opaque)
+{
+  bmfont_mono_check_t *chk = opaque;
+  int                  i;
+
+  NOT_USED(path);
+
+  for (i = 0; i < (int) NELEMS(bmfonts_monospaced); i++)
+    if (strcmp(name, bmfonts_monospaced[i]) == 0)
+      chk->found[i]++;
+
+  if (strcmp(name, "DPT-Henry Regular") == 0 ||
+      strcmp(name, "Symbols Regular") == 0 ||
+      strcmp(name, "ZX-SpectrumProp Regular") == 0)
+    chk->proportional = 1;
+
+  return result_OK;
+}
+
+static result_t bmfont_is_monospace_test(const char *resources)
+{
+  result_t            rc;
+  char                dir[512]; /* own copy: see bmfont_enumerate_test */
+  bmfont_mono_check_t chk;
+  int                 i;
+  bmfont_t           *font;
+  int                 ok;
+
+  snprintf(dir, sizeof(dir), "%s", pathf("%s/resources/bmfonts", resources));
+
+  memset(&chk, 0, sizeof(chk));
+  rc = bmfont_enumerate_monospace(dir, bmfont_mono_cb, &chk);
+  if (rc != result_OK || chk.proportional)
+  {
+    fprintf(stderr, "bmfont_enumerate_monospace: rc %x, proportional %d\n",
+            rc, chk.proportional);
+    return result_TEST_FAILED;
+  }
+  for (i = 0; i < (int) NELEMS(bmfonts_monospaced); i++)
+  {
+    if (chk.found[i] != 1)
+    {
+      fprintf(stderr, "bmfont_enumerate_monospace: saw %s %d times\n",
+              bmfonts_monospaced[i], chk.found[i]);
+      return result_TEST_FAILED;
+    }
+  }
+
+  if (bmfont_enumerate_monospace(NULL, bmfont_mono_cb, &chk) !=
+      result_NULL_ARG ||
+      bmfont_enumerate_monospace(dir, NULL, &chk) != result_NULL_ARG)
+  {
+    fprintf(stderr, "bmfont_enumerate_monospace: NULL arg not rejected\n");
+    return result_TEST_FAILED;
+  }
+
+  /* a blank font is monospaced until one mapped glyph differs. The flag does
+   * not count; nor do zero-advance and unmapped glyphs. */
+  rc = bmfont_create_blank(NULL, 8, 8, 6, 1, &font);
+  if (rc != result_OK)
+    return result_TEST_FAILED;
+
+  ok = bmfont_is_monospace(font);
+  bmfont_set_advance(font, 5, 0);
+  ok = ok && bmfont_is_monospace(font);
+  bmfont_set_advance(font, 5, 3);
+  ok = ok && !bmfont_is_monospace(font);
+  bmfont_set_flags(font, bmfont_FLAG_MONOSPACE);
+  ok = ok && !bmfont_is_monospace(font);
+  ok = ok && bmfont_set_codepoints(font, 5, NULL, 0) == result_OK &&
+       bmfont_is_monospace(font);
+  bmfont_destroy(font);
+
+  if (!ok)
+  {
+    fprintf(stderr, "bmfont_is_monospace: wrong answer for an edited font\n");
+    return result_TEST_FAILED;
+  }
+
+  return result_TEST_PASSED;
+}
+
 /* ----------------------------------------------------------------------- */
 
 result_t bmfont_test_one_format(const char *resources,
@@ -2782,6 +2883,10 @@ result_t bmfont_test(const char *resources)
   int      i;
 
   rc = bmfont_enumerate_test(resources);
+  if (rc != result_TEST_PASSED)
+    return rc;
+
+  rc = bmfont_is_monospace_test(resources);
   if (rc != result_TEST_PASSED)
     return rc;
 

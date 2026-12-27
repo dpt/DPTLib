@@ -101,6 +101,20 @@ result_t bmfont_enumerate(const char          *dir,
                           void                *opaque);
 
 /**
+ * As bmfont_enumerate(), but report only the monospaced fonts: see
+ * bmfont_is_monospace(). This loads every font to find out, so it is much
+ * slower than bmfont_enumerate(). A font that does not load is skipped.
+ *
+ * \param[in] dir     Directory holding the family directories.
+ * \param[in] fn      Called once per monospaced font.
+ * \param[in] opaque  Passed through to \p fn.
+ * \return As for bmfont_enumerate(), or \ref result_OOM.
+ */
+result_t bmfont_enumerate_monospace(const char          *dir,
+                                    bmfont_enumerate_fn *fn,
+                                    void                *opaque);
+
+/**
  * Destroy a bitmap font.
  *
  * \param[in] bmfont    Bitmap font to destroy.
@@ -157,6 +171,18 @@ void bmfont_get_info(bmfont_t *bmfont,
  * \return Number of glyphs in the font.
  */
 int bmfont_get_count(bmfont_t *bmfont);
+
+/**
+ * Report whether a font is monospaced by design: every glyph that its cmap
+ * reaches has the same stored advance width. Zero-advance glyphs, such as
+ * combining marks, are ignored. \ref bmfont_FLAG_MONOSPACE and any fallback
+ * font have no effect on the answer.
+ *
+ * \param[in]  bmfont   Bitmap font to query.
+ * \return Non-zero if the font is monospaced. Zero if it is not, or if no
+ *         mapped glyph has an advance width.
+ */
+int bmfont_is_monospace(const bmfont_t *bmfont);
 
 /**
  * Look up the glyph for a Unicode codepoint via the font's cmap, loaded from

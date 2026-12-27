@@ -81,3 +81,51 @@ result_t bmfont_enumerate(const char          *dir,
    * if it still pointed into pathf's shared buffer. */
   return dirscan_walk_dirs(ctx.dir, bmfont_enumerate_entry, &ctx);
 }
+
+/* ----------------------------------------------------------------------- */
+
+typedef struct
+{
+  bmfont_enumerate_fn *fn;
+  void                *opaque;
+}
+monospace_ctx_t;
+
+/* pass a font on to the caller's fn only if it is monospaced */
+static result_t monospace_entry(const char *name,
+                                const char *path,
+                                void       *opaque)
+{
+  result_t         rc;
+  monospace_ctx_t *ctx;
+  bmfont_t        *bmfont;
+  int              monospace;
+
+  ctx = opaque;
+
+  rc = bmfont_create(NULL, path, &bmfont);
+  if (rc == result_OOM)
+    return rc;
+  if (rc != result_OK)
+    return result_OK; /* one bad font must not hide the rest */
+
+  monospace = bmfont_is_monospace(bmfont);
+  bmfont_destroy(bmfont);
+
+  return monospace ? ctx->fn(name, path, ctx->opaque) : result_OK;
+}
+
+result_t bmfont_enumerate_monospace(const char          *dir,
+                                    bmfont_enumerate_fn *fn,
+                                    void                *opaque)
+{
+  monospace_ctx_t ctx;
+
+  if (fn == NULL)
+    return result_NULL_ARG;
+
+  ctx.fn     = fn;
+  ctx.opaque = opaque;
+
+  return bmfont_enumerate(dir, monospace_entry, &ctx);
+}

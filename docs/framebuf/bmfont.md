@@ -160,6 +160,12 @@ bmfontfamily_destroy(family);
 
 `bmfont_enumerate()` walks every family under a directory and reports each face as a `Family Style` label (e.g. `GrongyUI Bold`), which `bmfontfamily_label_path()` turns back into a path.
 
+### Monospaced fonts
+
+`bmfont_is_monospace()` reports whether a loaded font is monospaced by design: every mapped glyph has the same advance width, zero-advance glyphs aside. The font needs no marker. `bmfont_enumerate_monospace()` works like `bmfont_enumerate()` but reports only those fonts. It must load each font to find out, so keep the result.
+
+This is not the same as `bmfont_FLAG_MONOSPACE`, which forces any font to a fixed pitch.
+
 ## Editing
 
 A font editor changes a loaded font in place. Each call costs about the same however big the font is, so a font that other code draws with can show each edit at once.
