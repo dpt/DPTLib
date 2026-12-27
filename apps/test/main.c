@@ -78,6 +78,7 @@ static const test_t tests[] =
   { "pattern",     pattern_test     },
   { "pixelmap",    pixelmap_test    },
   { "screen",      screen_test      },
+  { "synth",       synth_test       },
   { "tonemap",     tonemap_test     },
   { "wu",          wu_test          },
 

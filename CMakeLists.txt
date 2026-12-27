@@ -98,6 +98,7 @@ set(PUBLIC_HEADERS
     include/framebuf/paint.h
     include/framebuf/palettes.h
     include/framebuf/pattern.h
+    include/framebuf/synth.h
     include/framebuf/tonemap.h
     include/framebuf/wu.h
     include/framebuf/pixelfmt.h
@@ -318,6 +319,7 @@ set(FRAMEBUF_SOURCES
     libraries/framebuf/paint/paint.c
     libraries/framebuf/palettes/palettes.c
     libraries/framebuf/pattern/pattern.c
+    libraries/framebuf/synth/synth.c
     libraries/framebuf/tonemap/plot.c
     libraries/framebuf/tonemap/tonemap.c
     libraries/framebuf/wu/wu.c
@@ -735,6 +737,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/framebuf/palettes/test/palettes-test.c
         libraries/framebuf/pattern/test/pattern-test.c
         libraries/framebuf/pixelmap/test/pixelmap-test.c
+        libraries/framebuf/synth/test/synth-test.c
         libraries/framebuf/tonemap/test/tonemap-test.c
         libraries/framebuf/screen/test/screen-test.c
         libraries/framebuf/wu/test/wu-test.c

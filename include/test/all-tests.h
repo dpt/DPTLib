@@ -47,6 +47,7 @@ extern testfn_t bitmap_load_test,
                 pattern_test,
                 pixelmap_test,
                 screen_test,
+                synth_test,
                 tonemap_test,
                 wu_test;
 

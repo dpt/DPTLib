@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the palette from `wu_make_palette` with k-means.
 - `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
   (`.texture`). It uses `&1D2` as a placeholder.
+- `framebuf/synth.h`: makes a tiling texture of any size that looks like a
+  sample picture. `synth_step` does the work in steps, so a caller can stay
+  responsive.
 - `utils/rng.h`: `rng_cells2d_nearest` gives the distances to the two nearest
   points of cell noise, straight or Manhattan, and the nearest one's hash.
 
