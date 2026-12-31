@@ -129,6 +129,83 @@ cleanup:
   return rc;
 }
 
+/* does the file at path hold exactly text? */
+static int holds(const char *path, const char *text)
+{
+  void  *data;
+  size_t len;
+  int    same;
+
+  if (fileops_load(path, 0, &data, &len) != result_OK)
+    return 0;
+
+  /* the comparison takes in the NUL that fileops_load adds */
+  same = len == strlen(text) && memcmp(data, text, len + 1) == 0;
+  free(data);
+
+  return same;
+}
+
+static result_t test_load_replace(void)
+{
+  result_t rc;
+  char     root[256];
+  char     path[512];
+  char     tmp[512];
+  char     dir[512];
+  void    *data;
+  size_t   len;
+
+  rc = result_TEST_FAILED;
+
+  if (snprintf(root, sizeof(root), "%s/dptlib-fileops-XXXXXX",
+               test_tmpdir()) >= (int) sizeof(root) || mkdtemp(root) == NULL)
+    return result_TEST_FAILED;
+  snprintf(path, sizeof(path), "%s/file", root);
+  snprintf(tmp, sizeof(tmp), "%s/file~", root);
+  snprintf(dir, sizeof(dir), "%s/dir", root);
+
+  data = NULL;
+  len  = 99;
+  if (fileops_load(path, 0, &data, &len) != result_FILE_NOT_FOUND)
+    goto cleanup;
+  if (!write_file(path, "") || !holds(path, ""))
+    goto cleanup;
+  if (!write_file(path, "hello") || !holds(path, "hello"))
+    goto cleanup;
+  if (fileops_load(path, 4, &data, &len) != result_TOO_BIG)
+    goto cleanup;
+  if (data != NULL || len != 99)
+    goto cleanup;
+  if (fileops_load(path, 5, &data, NULL) != result_OK)
+    goto cleanup;
+  free(data);
+
+  /* over a file, then to a new name */
+  if (!write_file(tmp, "new") || fileops_replace(tmp, path) != result_OK ||
+      !holds(path, "new") || path_exists(tmp))
+    goto cleanup;
+  if (fileops_replace(path, tmp) != result_OK || !holds(tmp, "new") ||
+      path_exists(path))
+    goto cleanup;
+
+  /* a missing file leaves the old one, and a directory is not replaced */
+  if (!write_file(path, "old") || fileops_mkdir(dir) != result_OK)
+    goto cleanup;
+  if (fileops_replace(tmp, dir) != result_FOPEN_FAILED || !path_is_dir(dir) ||
+      path_exists(tmp))
+    goto cleanup;
+  if (fileops_replace(tmp, path) != result_FOPEN_FAILED || !holds(path, "old"))
+    goto cleanup;
+
+  rc = result_TEST_PASSED;
+
+cleanup:
+  (void) fileops_delete(root);
+
+  return rc;
+}
+
 #endif /* FILEOPS_TEST_HAS_FS */
 
 result_t fileops_test(const char *resources)
@@ -137,7 +214,8 @@ result_t fileops_test(const char *resources)
   {
     test_match,
 #ifdef FILEOPS_TEST_HAS_FS
-    test_tree
+    test_tree,
+    test_load_replace
 #endif
   };
 

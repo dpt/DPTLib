@@ -135,4 +135,37 @@ result_t fileops_find(const char *dir,
                       char       *found,
                       size_t      cap);
 
+/**
+ * Read the whole of a file into a new block, with a NUL after the last byte.
+ * The NUL is not part of the length, and the file can hold others.
+ *
+ * \param[in]  path File to read.
+ * \param[in]  max  Most bytes to accept, or 0 for no limit.
+ * \param[out] data Receives the block, for the caller to free. An empty file
+ *                  gives a block too. Set only on success.
+ * \param[out] len  Receives the length in bytes, or NULL. Set only on
+ *                  success.
+ * \return \ref result_OK, \ref result_FILE_NOT_FOUND if 'path' could not be
+ *         opened, \ref result_TOO_BIG if it holds more than 'max' bytes,
+ *         \ref result_FOPEN_FAILED if it could not be read, or \ref
+ *         result_OOM.
+ */
+result_t fileops_load(const char *path,
+                      size_t      max,
+                      void      **data,
+                      size_t     *len);
+
+/**
+ * Rename the file 'tmp' to 'path', replacing any file there. To save a file
+ * safely, write all of it to a temporary name beside 'path', then call this.
+ *
+ * If this fails then 'tmp' is deleted, unless the old 'path' had to go first
+ * to make room, when 'tmp' is the only copy left and stays.
+ *
+ * \param[in] tmp  The new file, on the same filing system as 'path'.
+ * \param[in] path The file to replace. It need not exist.
+ * \return \ref result_OK or \ref result_FOPEN_FAILED.
+ */
+result_t fileops_replace(const char *tmp, const char *path);
+
 #endif /* DPTLIB_FILEOPS_H */

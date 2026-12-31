@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   minimum or maximum around each pixel. `effects_edges_apply` shows the edges.
 - `framebuf/kmeans.h`: `kmeans_make_palette`, a colour quantiser that refines
   the palette from `wu_make_palette` with k-means.
+- `io/fileops.h`: `fileops_load` reads a whole file into a new block, with an
+  optional size limit. `fileops_replace` renames a finished temporary file over
+  the file that it replaces.
 - `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
   (`.texture`). It uses `&1D2` as a placeholder.
 - `framebuf/synth.h`: makes a tiling texture of any size that looks like a
@@ -36,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `io/keyval.h`: `keyval_write` no longer deletes the old file before it renames
+  the new one into place, except on Windows and RISC OS, where it must.
 - RISC-OS-SystemTall Bold: the space and no-break space are now as wide as the
   other glyphs.
 

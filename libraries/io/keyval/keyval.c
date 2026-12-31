@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "io/fileops.h"
 #include "io/path.h"
 
 #include "io/keyval.h"
@@ -123,17 +124,11 @@ result_t keyval_write(const char          *path,
   if (fclose(f) != 0)
     ok = 0;
 
-  /* rename will not replace an existing file on Windows */
-  if (ok)
-  {
-    (void) remove(path);
-    ok = rename(tmp, path) == 0;
-  }
   if (!ok)
   {
     (void) remove(tmp);
     return result_FOPEN_FAILED;
   }
 
-  return result_OK;
+  return fileops_replace(tmp, path);
 }

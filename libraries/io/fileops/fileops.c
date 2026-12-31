@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -677,4 +678,90 @@ result_t fileops_find(const char *dir,
     return result_NOT_FOUND;
 
   return rc;
+}
+
+/* ----------------------------------------------------------------------- */
+
+result_t fileops_load(const char *path, size_t max, void **data, size_t *len)
+{
+  result_t rc;
+  FILE    *f;
+  long     size;
+  char    *block;
+
+  if (path == NULL || data == NULL)
+    return result_NULL_ARG;
+
+  f = fopen(path, "rb");
+  if (f == NULL)
+    return result_FILE_NOT_FOUND;
+
+  block = NULL;
+
+  /* a directory can open, but gives no sensible size or fails to read */
+  if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || size == LONG_MAX ||
+      fseek(f, 0, SEEK_SET) != 0)
+  {
+    rc = result_FOPEN_FAILED;
+    goto failure;
+  }
+  if (max > 0 && (size_t) size > max)
+  {
+    rc = result_TOO_BIG;
+    goto failure;
+  }
+
+  block = malloc((size_t) size + 1);
+  if (block == NULL)
+  {
+    rc = result_OOM;
+    goto failure;
+  }
+  if (fread(block, 1, (size_t) size, f) != (size_t) size)
+  {
+    rc = result_FOPEN_FAILED;
+    goto failure;
+  }
+  block[size] = '\0';
+  fclose(f);
+
+  *data = block;
+  if (len)
+    *len = (size_t) size;
+
+  return result_OK;
+
+failure:
+  free(block);
+  fclose(f);
+
+  return rc;
+}
+
+/* ----------------------------------------------------------------------- */
+
+result_t fileops_replace(const char *tmp, const char *path)
+{
+  int err;
+
+  if (tmp == NULL || path == NULL)
+    return result_NULL_ARG;
+
+  if (rename(tmp, path) == 0)
+    return result_OK;
+
+  err = errno;
+
+#if defined(_WIN32) || defined(__riscos)
+  /* rename does not replace a file here, so the old one goes first: but not
+   * for a new file that is missing, and never a directory */
+  if (path_exists(tmp) && path_exists(path) && !path_is_dir(path) &&
+      remove(path) == 0)
+    return rename(tmp, path) == 0 ? result_OK : result_FOPEN_FAILED;
+#endif
+
+  (void) remove(tmp);
+  errno = err;
+
+  return result_FOPEN_FAILED;
 }
