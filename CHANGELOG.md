@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `framebuf/bitmap-anim.h`: `bitmap_anim_save_gif` saves an animation as a GIF.
 - `utils/rng.h`: `rng_cells2d_nearest` gives the distances to the two nearest
   points of cell noise, straight or Manhattan, and the nearest one's hash.
+- `resources/bmfonts/DPT-Digits`: Bold at size 10 now maps all of Latin-1, and
+  Bold at size 20 has more of its accented letters and symbols drawn.
 
 ### Fixed
 
