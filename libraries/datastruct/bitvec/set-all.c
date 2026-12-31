@@ -15,5 +15,6 @@ void bitvec_set_all(bitvec_t *v)
 
   /* Note: This may set more bits than strictly required. */
 
-  memset(v->vec, 0xFF, v->length * BYTESPERWORD);
+  if (v->length > 0) /* vec is NULL when empty, which memset forbids */
+    memset(v->vec, 0xFF, v->length * BYTESPERWORD);
 }

@@ -44,6 +44,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `io/keyval.h`: `keyval_write` no longer deletes the old file before it renames
   the new one into place, except on Windows and RISC OS, where it must.
+- `datastruct/bitvec.h`: `bitvec_clear_all` and `bitvec_set_all` no longer pass
+  a null pointer to `memset` when the vector is empty.
 - RISC-OS-SystemTall Bold: the space and no-break space are now as wide as the
   other glyphs.
 

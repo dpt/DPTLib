@@ -40,6 +40,15 @@ result_t bitvec_test(const char *resources)
   if (!v)
     goto Failure;
 
+  printf("test: clear all and set all when empty\n");
+
+  /* UBSan catches a NULL passed to memset here, where the C library's
+   * headers mark the argument as non-null, as glibc's do */
+  bitvec_clear_all(v);
+  bitvec_set_all(v);
+  if (bitvec_length(v) != 0 || bitvec_count(v) != 0)
+    goto Failure;
+
   printf("test: set\n");
 
   for (i = 0; i < NBITS; i++)
