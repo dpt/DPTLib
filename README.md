@@ -101,6 +101,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`io/dirlist.h`](https://github.com/dpt/DPTLib/blob/main/include/io/dirlist.h) — sorted directory listing
 - [`io/dirscan.h`](https://github.com/dpt/DPTLib/blob/main/include/io/dirscan.h) — platform-independent flat directory scan
 - [`io/filetype.h`](https://github.com/dpt/DPTLib/blob/main/include/io/filetype.h) — file type identification and RISC OS filetype mapping
+- [`io/json.h`](https://github.com/dpt/DPTLib/blob/main/include/io/json.h) — strict JSON reader
 - [`io/namelist.h`](https://github.com/dpt/DPTLib/blob/main/include/io/namelist.h) — collect matching directory leafnames into a fixed table
 - [`io/stream.h`](https://github.com/dpt/DPTLib/blob/main/include/io/stream.h) — stream system {[docs](https://github.com/dpt/DPTLib/blob/main/docs/io/stream.md)}
   - [`io/stream-stdio.h`](https://github.com/dpt/DPTLib/blob/main/include/io/stream-stdio.h) — C standard IO stream implementation

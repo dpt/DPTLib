@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the file that it replaces.
 - `io/filetype.h`: `filetype_RISCOS_TEXTURE`, the type of a texture graph
   (`.texture`). It uses `&1D2` as a placeholder.
+- `io/json.h`: a strict JSON reader. `json_parse` turns text into an array of
+  values. `json_int`, `json_bool`, `json_choice` and others read an object's
+  members and check their types and ranges.
 - `framebuf/synth.h`: makes a tiling texture of any size that looks like a
   sample picture. `synth_step` does the work in steps, so a caller can stay
   responsive.

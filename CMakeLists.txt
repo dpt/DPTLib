@@ -137,6 +137,7 @@ set(PUBLIC_HEADERS
     include/io/dirscan.h
     include/io/fileops.h
     include/io/filetype.h
+    include/io/json.h
     include/io/keyval.h
     include/io/namelist.h
     include/io/path.h
@@ -417,6 +418,7 @@ set(IO_SOURCES
     libraries/io/dirscan/dirscan.c
     libraries/io/fileops/fileops.c
     libraries/io/filetype/filetype.c
+    libraries/io/json/json.c
     libraries/io/keyval/keyval.c
     libraries/io/namelist/namelist.c
     libraries/io/path/path.c
@@ -761,6 +763,7 @@ if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
         libraries/io/dirlist/test/dirlist-test.c
         libraries/io/fileops/test/fileops-test.c
         libraries/io/filetype/test/filetype-test.c
+        libraries/io/json/test/json-test.c
         libraries/io/keyval/test/keyval-test.c
         libraries/io/path/test/path-test.c
         libraries/io/stream/test/stream-test.c

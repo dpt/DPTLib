@@ -67,6 +67,7 @@ extern testfn_t box_test,
 extern testfn_t dirlist_test,
                 fileops_test,
                 filetype_test,
+                json_test,
                 keyval_test,
                 path_test,
                 stream_test;
