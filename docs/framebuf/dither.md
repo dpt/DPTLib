@@ -15,10 +15,13 @@ typedef struct dither_options
   int             ncolours;   /* 1 to 256 */
   int             strength;   /* 0 to 100 */
   int             serpentine;
+  int             linear;
+  const bitmap_t *mask;       /* y8, or NULL for none */
 }
 dither_options_t;
 
-result_t dither_bitmap(const bitmap_t         *src,
+result_t dither_bitmap(const alloc_t          *alloc,
+                       const bitmap_t         *src,
                        const dither_options_t *opts,
                        bitmap_t              **dst);
 ```
@@ -33,7 +36,8 @@ To dither repeatedly without allocating, for instance while a strength slider
 moves, overwrite an earlier result instead:
 
 ```c
-result_t dither_bitmap_into(const bitmap_t         *src,
+result_t dither_bitmap_into(const alloc_t          *alloc,
+                            const bitmap_t         *src,
                             const dither_options_t *opts,
                             dither_scratch_t       *scratch,
                             bitmap_t               *dst);
@@ -81,6 +85,12 @@ avoids the diagonal "worm" artefacts that plain raster order produces.
 `strength` is the percentage of the error diffused. 100 is the full kernel;
 0 matches `dither_NONE`. Intermediate values give a softer dither with more
 banding.
+
+`mask` varies the strength across the image. It is a `y8` bitmap the size of
+the source, or NULL. Each pixel is dithered at `strength` scaled by its mask
+level: 255 gives all of `strength` and 0 gives the nearest colour. The
+diffusion methods scale the error that a pixel takes in, not the error that it
+passes on, so a pixel at 0 is unaffected by dithered neighbours.
 
 ## Implementation notes
 

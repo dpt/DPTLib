@@ -45,6 +45,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 ### Frame Buffer
 
 - [`framebuf/bitmap.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bitmap.h) — bitmap image type
+  - [`framebuf/bitmap-anim.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bitmap-anim.h) — animated bitmaps, loaded from and saved as GIFs
   - [`framebuf/bitmap-set.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bitmap-set.h) — a set of bitmap images
 - [`framebuf/bmfont.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bmfont.h) — a proportional bitmap font engine {[docs](https://github.com/dpt/DPTLib/blob/main/docs/framebuf/bmfont.md)}
   - [`framebuf/bmfontcache.h`](https://github.com/dpt/DPTLib/blob/main/include/framebuf/bmfontcache.h) — shared bitmap font loader
@@ -100,6 +101,7 @@ DPTLib is my platform independent C library. It contains a wide variety of funct
 - [`io/path.h`](https://github.com/dpt/DPTLib/blob/main/include/io/path.h) — filename path handling
 - [`io/dirlist.h`](https://github.com/dpt/DPTLib/blob/main/include/io/dirlist.h) — sorted directory listing
 - [`io/dirscan.h`](https://github.com/dpt/DPTLib/blob/main/include/io/dirscan.h) — platform-independent flat directory scan
+- [`io/fileops.h`](https://github.com/dpt/DPTLib/blob/main/include/io/fileops.h) — copy, delete, count, load and replace whole files
 - [`io/filetype.h`](https://github.com/dpt/DPTLib/blob/main/include/io/filetype.h) — file type identification and RISC OS filetype mapping
 - [`io/json.h`](https://github.com/dpt/DPTLib/blob/main/include/io/json.h) — strict JSON reader
 - [`io/namelist.h`](https://github.com/dpt/DPTLib/blob/main/include/io/namelist.h) — collect matching directory leafnames into a fixed table
